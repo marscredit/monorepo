@@ -27,3 +27,8 @@ jobs:
       - run: |
           docker build -f Dockerfile.mars-public -t mars-public:test .
           docker run --rm --network none --entrypoint sh mars-public:test -c 'test ! -e /srv/rocky-pool && test -f /srv/server.cjs'
+      - name: Compile verifier and check one published Ethash vector
+        run: |
+          cmake -S rocky-pool -B rocky-pool/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build rocky-pool/build --target verify
+          node rocky-pool/native-test.cjs
