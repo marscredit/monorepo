@@ -34,8 +34,8 @@ jobs:
       - name: Check static service on port 8080
         run: |
           docker run --rm -d --name mars-v4-check -p 127.0.0.1:8080:8080 mars-app:test
-          trap 'docker stop mars-v4-check' EXIT
-          curl --fail --retry 5 --retry-connrefused --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
+          trap 'docker logs mars-v4-check; docker stop mars-v4-check' EXIT
+          curl --fail --retry 8 --retry-all-errors --retry-delay 1 --max-time 15 --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
           grep -i "connect-src 'none'" /tmp/headers
           grep -q 'Mars Credit · Exchange' /tmp/response
           grep -q 'Simulation' /tmp/response
