@@ -31,3 +31,11 @@ jobs:
           path: mars-app/v4/dist/index.html
       - run: docker build -f Dockerfile.mars-app -t mars-app:test .
         working-directory: .
+      - name: Check static service on port 8080
+        run: |
+          docker run --rm -d --name mars-v4-check -p 127.0.0.1:8080:8080 mars-app:test
+          trap 'docker stop mars-v4-check' EXIT
+          curl --fail --retry 5 --retry-connrefused --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
+          grep -i "connect-src 'none'" /tmp/headers
+          grep -q 'Mars Credit · Exchange' /tmp/response
+          grep -q 'Simulation' /tmp/response

@@ -93,6 +93,23 @@ async function run(){
   await s.wrapMars(eth,true)
   assert.equal(await s.native(treasury),100004n*eth+eth/10n)
   console.log('PASS bridge round trips, origin checks, replayed balance denial, fee reconciliation')
+  const slots=["0xc090fc4683624cfc3884e9d8de5eca132f2d0ec062aff75d43c0465d5ceeab23","0x7d4b3164c6e45b97e7d87b7125a44c5828d005af88f9d751cfd78729c5d99a0b","0x1e0745a7db1623981f0b2a5d4232364c00787266eb75ad546f190e6cebe9bd95","0x27e098c505d44ec3574004bca052aabf76bd35004c182099d8c575fb238593b9"]
+  for(const token of [p.a,p.b,pair.a,pair.b]){
+    const data=Buffer.from([router,token.a].map(addr=>addr.slice(2).padStart(64,'0')).join(''),'hex')
+    slots.push('0x'+require('js-sha3').keccak_256(data))
+  }
+  async function checkCleared(){
+    for(const slot of slots)assert.equal((await s.read(manager,'extsload',[slot]))[0],0n)
+  }
+  await checkCleared()
+  await assert.rejects(s.send(manager,'sync',[p.a.a]))
+  await assert.rejects(s.send(router,'trade',[p.id,true,eth,100000n*eth]))
+  await checkCleared()
+  for(let i=0;i<8;i++){
+    await s.trade(p,i%2?p.a:p.b,eth,1n)
+    await checkCleared()
+  }
+  console.log('PASS clean lock, reserves, count and currency deltas across success and rollback')
   await s.close()
 }
 run().catch(e=>{console.error(e.message,String(e.stack).slice(0,700),e.data);process.exit(1)})
