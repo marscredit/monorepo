@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs')
 const {timingSafeEqual}=require('node:crypto')
 const role=process.env.APP_ROLE||'network'
 if(!['pool','network'].includes(role))throw Error('Invalid APP_ROLE')
-const assets=new Map(['index.html','style.css','app.js'].map(f=>['/'+f,readFileSync(__dirname+'/'+f)]))
+const assets=new Map(['index.html','mars.svg','style.css','app.js'].map(f=>['/'+f,readFileSync(__dirname+'/'+f)]))
 function rpc(url){
  if(new URL(url).protocol!=='https:')throw Error('HTTPS required')
  return async(method,params)=>{
@@ -49,7 +49,7 @@ const server=http.createServer(async(req,res)=>{
  if(path==='/status.json')return send(200,'application/json',JSON.stringify({role,networkUrl:process.env.NETWORK_URL||null,poolUrl:process.env.POOL_URL||null,network,error,pool:pool&&Date.now()-pool.time<90000?pool:null,now:Date.now()}))
  const asset=['/','/mine','/network','/pool'].includes(path)?'/index.html':path
  if(!assets.has(asset))return send(404,'text/plain','Not found')
- send(200,asset.endsWith('css')?'text/css':asset.endsWith('js')?'text/javascript':'text/html; charset=utf-8',assets.get(asset))
+ send(200,asset.endsWith('svg')?'image/svg+xml':asset.endsWith('css')?'text/css':asset.endsWith('js')?'text/javascript':'text/html; charset=utf-8',assets.get(asset))
  }catch{send(400,'text/plain','Invalid request')}
 })
 server.requestTimeout=10000

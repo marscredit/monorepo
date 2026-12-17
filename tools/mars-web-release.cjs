@@ -18,7 +18,7 @@ function inspect(status,expected,envId){
 }
 function stage(dir){
  mkdirSync(join(dir,'public-apps'))
- for(const file of ['index.html','style.css','app.js','network.cjs','server.cjs']){
+ for(const file of ['index.html','mars.svg','style.css','app.js','network.cjs','server.cjs']){
   copyFileSync(join(__dirname,'../public-apps',file),join(dir,'public-apps',file))
  }
  copyFileSync(join(__dirname,'../Dockerfile.mars-public'),join(dir,'Dockerfile'))

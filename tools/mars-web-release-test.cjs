@@ -16,6 +16,6 @@ const dir=mkdtempSync(join(tmpdir(),'stage-test-'))
 try{
  stage(dir)
  assert.deepEqual(readdirSync(dir).sort(),['Dockerfile','public-apps'])
- assert.deepEqual(readdirSync(join(dir,'public-apps')).sort(),['app.js','index.html','network.cjs','server.cjs','style.css'])
+ assert.deepEqual(readdirSync(join(dir,'public-apps')).sort(),['app.js','index.html','mars.svg','network.cjs','server.cjs','style.css'])
 }finally{rmSync(dir,{recursive:true,force:true})}
 console.log('Target checks and isolated web upload passed')

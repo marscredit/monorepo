@@ -76,3 +76,17 @@ $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume upd
 if(view)show(view)
 refresh()
 setInterval(refresh,20000)
+
+const copyButton=$('copy')
+const originalLabel=copyButton.textContent
+let resetLabel
+copyButton.onclick=async()=>{
+ clearTimeout(resetLabel)
+ try{
+  await navigator.clipboard.writeText('🔴')
+  copyButton.textContent='🔴 Copied'
+ }catch{
+  copyButton.textContent='Select and copy 🔴'
+ }
+ resetLabel=setTimeout(()=>{copyButton.textContent=originalLabel},3500)
+}
