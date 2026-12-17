@@ -83,10 +83,10 @@ let resetLabel
 copyButton.onclick=async()=>{
  clearTimeout(resetLabel)
  try{
-  await navigator.clipboard.writeText('🔴')
-  copyButton.textContent='🔴 Copied'
+  await navigator.clipboard.writeText('⭕')
+  copyButton.textContent='⭕ Copied'
  }catch{
-  copyButton.textContent='Select and copy 🔴'
+  copyButton.textContent='Select and copy ⭕'
  }
  resetLabel=setTimeout(()=>{copyButton.textContent=originalLabel},3500)
 }

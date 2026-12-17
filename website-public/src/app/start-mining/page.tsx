@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Navigation } from "@/components/navigation"
+import { PowerCost } from "@/components/power-cost"
 import { CopyBlock } from "@/components/copy-block"
 import { DOWNLOADS } from "@/lib/download"
 import { links } from "@/lib/config"
@@ -38,6 +39,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Start Mining",
+  alternates: { canonical: "/start-mining" },
   description:
     "Solo-mine Mars Credit (MARS) on your own node. Mac and Windows apps, Linux CLI, and GPU/HiveOS against localhost only.",
 }
@@ -67,8 +69,8 @@ export default function StartMiningPage() {
         <header className="space-y-4">
           <h1 className="text-4xl md:text-5xl font-bold text-text-hi">Start mining Mars Credit</h1>
           <p className="text-lg text-text-med leading-relaxed">
-            Mars Credit is a mineable Ethash chain. There is <strong>no mining pool</strong> and no public stratum.
-            You run a node, you mine to that node. Do not point miners at the public RPC
+            Mine solo on your own node. The <Link className="text-mars-300 underline" href="/pool">mining pool</Link> is in private testing.
+            Check your block height against the <Link className="text-mars-300 underline" href="/network">network</Link> before you start. Do not point miners at the public RPC
             ({" "}
             <Ext href={links.rpc}>{links.rpc}</Ext>
             ) — that endpoint is for wallets and apps, not work.
@@ -92,11 +94,14 @@ export default function StartMiningPage() {
           <a href="#wallet" className="rounded-full border border-white/15 px-4 py-2 text-white/80 hover:text-white hover:border-white/40">
             Add the chain
           </a>
+          <a href="#power" className="rounded-full border border-white/15 px-4 py-2 text-white/80 hover:text-white hover:border-white/40">
+            Electricity cost
+          </a>
         </nav>
 
         <section className="grid sm:grid-cols-2 gap-4">
           {facts.map((f) => (
-            <div key={f.label} className="rounded-xl border border-white/10 p-4">
+            <div key={f.label} className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-4">
               <div className="text-sm text-text-med">{f.label}</div>
               <div className="text-lg font-semibold text-text-hi">{f.value}</div>
             </div>
@@ -125,6 +130,8 @@ export default function StartMiningPage() {
             <code className="text-text-med">xattr -dr com.apple.quarantine</code>. Windows SmartScreen may warn.
           </p>
         </section>
+
+        <PowerCost />
 
         <section id="linux" className="space-y-4 scroll-mt-28">
           <h2 className="text-2xl font-semibold text-text-hi">Linux — run your own node and CPU-mine</h2>
@@ -225,7 +232,7 @@ export default function StartMiningPage() {
           <div className="rounded-xl border border-mars-500/40 bg-mars-950/40 p-4 space-y-2">
             <div className="text-sm font-semibold uppercase tracking-wider text-mars-300">Hard rules</div>
             <ul className="list-disc pl-6 text-text-med space-y-1">
-              <li>No mining pool.</li>
+              <li>No public mining pool.</li>
               <li>No public stratum.</li>
               <li>
                 Never point a miner at <code className="text-mars-200">rpc.marscredit.xyz</code> or any other public RPC.

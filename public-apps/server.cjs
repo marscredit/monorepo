@@ -36,23 +36,33 @@ async function ingest(req){
  pool={time,workers,shares,candidates}
  return 204
 }
-const server=http.createServer(async(req,res)=>{
+async function handle(req,res){
  res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cache-Control','no-store')
  const send=(status,type,body)=>{res.writeHead(status,{'Content-Type':type});res.end(body)}
  try{
- const path=new URL(req.url,'http://localhost').pathname
+ const {pathname:path,search}=new URL(req.url,'http://localhost')
+ // Enable only after verifying the three canonical pages in production.
+ if(process.env.MARS_REDIRECT_TO_MAIN==='1'&&['/','/mine','/network','/pool'].includes(path)){
+  const destination=path==='/'?'/'+role:path==='/mine'?'/start-mining':path
+  res.writeHead(308,{Location:'https://marscredit.xyz'+destination+search})
+  return res.end()
+ }
  if(path==='/telemetry'&&req.method==='POST')return send(await ingest(req),'text/plain','')
- if(req.method!=='GET')return send(405,'text/plain','')
+ if(req.method!=='GET'&&req.method!=='HEAD')return send(405,'text/plain','')
  if(path==='/healthz')return send(200,'text/plain','ok')
  if(path==='/status.json')return send(200,'application/json',JSON.stringify({role,networkUrl:process.env.NETWORK_URL||null,poolUrl:process.env.POOL_URL||null,network,error,pool:pool&&Date.now()-pool.time<90000?pool:null,now:Date.now()}))
  const asset=['/','/mine','/network','/pool'].includes(path)?'/index.html':path
  if(!assets.has(asset))return send(404,'text/plain','Not found')
  send(200,asset.endsWith('svg')?'image/svg+xml':asset.endsWith('css')?'text/css':asset.endsWith('js')?'text/javascript':'text/html; charset=utf-8',assets.get(asset))
  }catch{send(400,'text/plain','Invalid request')}
-})
+}
+module.exports={handle}
+if(require.main===module){
+const server=http.createServer(handle)
 server.requestTimeout=10000
 server.listen(Number(process.env.PORT??3000),process.env.BIND_HOST||'0.0.0.0',()=>console.log(JSON.stringify({event:'started',role,port:server.address().port})))
 process.on('SIGTERM',()=>server.close(()=>process.exit(0)))
-if(role==='network')poll()
+if(role==='network'&&process.env.MARS_REDIRECT_TO_MAIN!=='1')poll()
+}

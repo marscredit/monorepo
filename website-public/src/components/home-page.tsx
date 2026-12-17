@@ -27,6 +27,7 @@ import {
   Send,
   Globe,
   FileText,
+  Activity, Users,
   TrendingUp,
 } from "lucide-react"
 
@@ -322,8 +323,11 @@ export function HomePageClient({ initialBlock }: { initialBlock: number }) {
             </motion.h2>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
+              { name: "Network", href: "/network", icon: Activity },
+              { name: "Mining Pool", href: "/pool", icon: Users },
+              { name: "Start Mining", href: links.startMining, icon: Pickaxe },
               { name: "RPC URL", href: links.rpc, icon: Globe },
               { name: "GitHub", href: links.github, icon: Github },
               { name: "Blockscan", href: links.blockscan, icon: ExternalLink },
