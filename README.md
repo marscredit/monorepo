@@ -69,7 +69,7 @@ Output goes to `miner-apple-silicon/builds/build29/`.
 - **Public RPC:** `https://rpc.marscredit.xyz`
 - **Chain ID:** `110110`
 - **Network ID:** `110110`
-- **Block Reward:** 3 MARS
+- **Block Reward:** 2 MARS base reward ([mars-fast1 client](https://github.com/marscredit/go-marscredit/blob/v1.10.18-mars-fast1/docs/MINING.md))
 
 ## Deployment
 

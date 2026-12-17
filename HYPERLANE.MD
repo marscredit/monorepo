@@ -1,3 +1,7 @@
+# Archived proposal · Superseded by the [local bridge lab](mars-app/README.md)
+
+Do not run the legacy deployment steps below. Mars Credit uses chain ID 110110. Native chains can be considered for Coinbase review. A Base wrapper is optional. Registry registration alone does not establish relay service, security or live routes.
+
 # Mars Credit (MARS) — Hyperlane Bridge Deployment Brief
 **For: Claude Opus 4.6 Agent / Coding Agent**
 **Objective:** Deploy Hyperlane to the Mars Credit L1 chain, create a wrapped wMARS ERC-20 on Base, and establish two-way bridges for USDC, USDT, WBTC, and WETH back to the Mars chain so dApps can be built on-chain.
@@ -8,9 +12,9 @@
 
 Mars Credit (MARS) is a standalone EVM-compatible Layer 1 blockchain (Ethereum PoW fork) with its own native token. The goals of this deployment are:
 
-1. **Create wMARS on Base** — a wrapped ERC-20 representation of native MARS, backed 1:1 and bridgeable via Hyperlane Warp Routes. This is a prerequisite for listing on Coinbase (which only lists ERC-20s on Base/Ethereum/Optimism/Arbitrum/Polygon).
+1. **Create wMARS on Base** — a wrapped ERC-20 representation of native MARS, backed 1:1 and bridgeable via Hyperlane Warp Routes.
 2. **Bridge USDC, USDT, WBTC, and WETH to Mars** — so developers can deploy contracts and dApps on Mars that use real stablecoin and crypto liquidity.
-3. **Submit the MARS chain to the Hyperlane registry** — so the default Abacus Works relayer picks up Mars traffic and we don't have to run our own infrastructure.
+3. **Submit the MARS chain to the Hyperlane registry** — and arrange independently verified relay coverage.
 
 **Key URLs:**
 - Mars Credit website: https://marscredit.xyz

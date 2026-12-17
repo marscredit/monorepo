@@ -1,0 +1,25 @@
+name: Mars bridge lab
+on:
+  pull_request:
+    paths: ["mars-app/**", "Dockerfile.mars-app", ".github/workflows/mars-lab.yml"]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: mars-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test mars-app/model.test.cjs
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - run: npm install --ignore-scripts --no-audit --no-fund && forge test -vv
+        working-directory: mars-app/contracts
+      - run: docker build -f Dockerfile.mars-app -t mars-app:test .

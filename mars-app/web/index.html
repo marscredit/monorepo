@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mars Credit | Bridge lab</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Stack+Sans+Notch:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#eeeef2;background:#0b0b0e;font:16px/1.5 'Stack Sans Notch',system-ui,sans-serif;color-scheme:dark}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 22% 38%,#a020153d,transparent 58%),linear-gradient(180deg,#0b0b0e66,#0b0b0ed9 85%),url('https://marscredit.xyz/media/mars_00017.png') center/cover}
+header,main,footer{width:min(1120px,92%);margin:auto}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header,.panel,nav{background:#110f13a6;backdrop-filter:blur(22px);border:1px solid #ffffff24;border-radius:24px}
+header{margin-top:24px;padding:14px 24px;border-radius:36px}
+a{color:inherit;text-underline-offset:4px}header a{text-decoration:none}strong{color:white}
+main{display:grid;grid-template-columns:1fr 1.13fr;gap:7%;padding:8vh 0;align-items:center}
+h1{font-size:clamp(44px,5.6vw,76px);letter-spacing:-.054em;line-height:1.04;margin:18px 0 24px;text-wrap:balance}
+h2{font-size:25px;letter-spacing:-.03em;margin:0 0 10px}p,li{color:#cbc9cf;line-height:1.65}
+small,.tag,footer{font-size:13px;color:#c0bbc2}.tag{color:#ff9782;letter-spacing:.15em;font-weight:600}
+nav{padding:5px;margin-bottom:12px;gap:3px;border-radius:18px}
+button,select,input{font:inherit;border-radius:13px;padding:12px;color:#fff;min-width:0}
+input,select{background:#ffffff0b;border:1px solid #ffffff28;width:100%;margin-top:6px}
+button{cursor:pointer;background:#ffffff0d;border:1px solid #ffffff17;font-weight:600}
+button:hover,nav button[aria-pressed=true]{background:#ffffff21}
+nav button{flex:1;background:transparent;border:0;font-size:14px}
+label{display:block;color:#c9c9d1;font-size:14px;margin:16px 0}
+input{font-size:23px;font-variant-numeric:tabular-nums}
+.panel{padding:clamp(18px,3vw,32px);box-shadow:0 20px 60px #0004;overflow-wrap:anywhere}
+.route{border:1px solid #ffffff1f;border-radius:16px;padding:18px;background:#ffffff08}
+.route strong{display:block;font-size:19px}.route button{font-size:22px;padding:4px 12px}
+.cta{display:block;background:#c00;color:white;width:100%;margin-top:18px;padding:15px}.cta:hover{background:#e42617}
+output{display:block;color:#ffad9c;margin-top:16px;font-size:14px}
+footer{padding:16px 0 36px;border-top:1px solid #ffffff22}
+#balance{margin-top:16px;display:block}code{font-size:.9em}section{min-width:0}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:26px;padding:36px 0;width:min(540px,92%)}header{padding:12px 16px}h1{font-size:42px;margin:12px 0}nav button{padding:10px 6px}.route strong{font-size:15px}.route{padding:12px}header small{font-size:11px}}
+</style></head>
+<body>
+<header><a href="https://marscredit.xyz"><strong>⭕ &nbsp; Mars Credit</strong></a><small>Simulation only · No real funds</small></header>
+<main><section><div class="tag">MARS CREDIT &nbsp; / &nbsp; 110110</div>
+<h1 id="title">Bridge to Mars</h1>
+<p id="intro">Try a transfer to Mars Credit or take MARS to another network. Reverse the route to see how redemption works.</p>
+<small>All balances are simulated in this tab. Refresh to reset. No wallet, signature or deposit is required.</small></section>
+<section>
+<nav aria-label="Tools"><button aria-pressed="true">Bridge</button><button aria-pressed="false">Swap</button><button aria-pressed="false">Build</button><button aria-pressed="false">Mine</button></nav>
+<div class="panel">
+<article><h2>Transfer simulator</h2>
+<label>Asset and network<select id="choice"></select></label>
+<div class="row route"><div><small>From</small><strong id="from"></strong><small id="pay"></small></div><button id="reverse" aria-label="Reverse transfer direction">⇄</button><div><small>To</small><strong id="to"></strong><small id="receive"></small></div></div>
+<label>Amount<input id="amount" inputmode="decimal" value="1" autocomplete="off"></label>
+<small id="mode"></small><small id="balance"></small>
+<button id="move" class="cta">Simulate deposit</button><output id="result" aria-live="polite"></output>
+</article>
+<article hidden><h2>WMARS / USDC.base</h2><p>Sample reserves only. Adjust both sides to see how available liquidity changes the output.</p>
+<label>WMARS in pool<input id="x" value="1000000" inputmode="decimal"></label>
+<label>USDC.base in pool<input id="y" value="100" inputmode="decimal"></label>
+<div class="row"><strong id="side">WMARS → USDC.base</strong><button id="flip" aria-label="Reverse swap">⇄</button></div>
+<label>Amount in<input id="input" value="1000" inputmode="decimal"></label>
+<small>Uniswap V2 formula · 0.30% fee · Gas excluded</small><output id="out" aria-live="polite"></output></article>
+<article hidden><h2>Build on Mars Credit</h2>
+<p>Use an isolated local EVM for contract tests. The example targets London opcodes and the Mars Credit chain ID.</p>
+<p><code>anvil --chain-id 110110 --hardfork london</code></p>
+<p><code>forge test --evm-version london</code></p>
+<p>WMARS wraps the local gas asset for token pools. Cross-chain wMARS has separate backing. Never send funds to example addresses.</p>
+<a href="https://github.com/marscredit/go-marscredit/tree/mars-fast-v1">Client source ↗</a> · <a href="https://blockscan.marscredit.xyz">Explorer ↗</a></article>
+<article hidden><h2>First 25 independent miners</h2>
+<p>Run a solo node you control. Start with a short test on hardware you own. Electricity costs money and rewards can be zero.</p>
+<ol><li>Verify the release and sync your node.</li><li>Compare a recent block hash with the explorer.</li><li>Report platform, sync time and any issues. Check in again on day seven.</li></ol>
+<p>Never post private keys, private IPs or wallet recovery phrases.</p>
+<a href="https://marscredit.xyz/start-mining">Mining guide ↗</a> · <a href="https://t.me/MarscreditOfficial">Community ↗</a></article>
+</div></section></main>
+<footer><span>Proof of work · EVM · Mars Credit</span><span>Proposed routes only. No live exchange rates.</span></footer>
+<script src="model.js"></script><script src="ui.js"></script>
+</body></html>

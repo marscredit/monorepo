@@ -1,0 +1,37 @@
+name: Independent miner pilot
+description: Volunteer for a solo mining test or share a day-seven update.
+title: "[Miner pilot] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use a pseudonym. Never include private keys, seed phrases, IPs, wallet addresses, private logs, serial numbers or contact details. No deposit is required. Mining costs electricity and rewards may be zero."
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Mac Apple Silicon, Mac Intel, Windows, Linux CPU, Linux GPU experimental, HiveOS experimental]
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage
+      options: [Interested, Installing, Syncing, First mining session, Day seven, Stopped]
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client release and approximate sync time
+  - type: textarea
+    id: notes
+    attributes:
+      label: What worked and what needs help?
+      description: "Use approximate speed and power only. Add a day-seven update as a comment on your original issue."
+  - type: checkboxes
+    id: independent
+    attributes:
+      label: Optional independence declaration
+      options:
+        - label: I control my own node and hardware, am independent of the project team and am reporting once across all my rigs.
