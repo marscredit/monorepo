@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mars Credit • Network</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><header><a class="brand" href="https://marscredit.xyz"><i></i>MARS CREDIT</a><nav><a href="/network">Network</a><a href="/pool">Pool</a><a href="/mine">Mine Mars ↗</a></nav></header>
+<main>
+<section id="mine" hidden>
+<div class="hero"><div class="planet"></div><small>MARS CREDIT &nbsp; / &nbsp; PROOF OF WORK</small>
+<h1>Mine Mars<br>while you sleep.</h1>
+<p>Put your spare computer to work on a proof-of-work blockchain. Run your own node, choose a payout address and mine solo. When your block stays on the network, you keep the mining reward.</p>
+<a class="cta" href="https://marscredit.xyz/start-mining?utm_source=mine_mars&utm_medium=landing&utm_campaign=solo_launch">Start solo mining ↗</a></div>
+<h2>Choose your setup</h2><div class="grid">
+<article><small>01 / DESKTOP</small><h3>Mac or Windows</h3><p>Use the desktop miner with its bundled node. Check release authenticity before installing. Current builds are unsigned.</p></article>
+<article><small>02 / LINUX</small><h3>Run a node</h3><p>Follow the Linux guide, verify the binary checksum and wait for your node to sync before mining.</p></article>
+<article><small>03 / GPU</small><h3>Existing mining rig</h3><p>Connect an Ethash miner to your own node. The public wallet RPC cannot issue mining work.</p></article></div>
+<h2>What does a night cost?</h2><form id="cost">
+<label>Extra watts<input type="number" id="watts" min="0" max="100000" value="80"></label>
+<label>Hours<input type="number" id="hours" min="0" max="24" value="8" step="any"></label>
+<label>USD per kWh<input type="number" id="rate" min="0" value="0.14" step="any"></label><output id="bill"></output></form>
+<p>Example inputs. Measure the extra power at the wall. Mining uses electricity and produces heat. Solo rewards vary and may be zero. Check your node against the public network before leaving it running.</p>
+</section>
+<section id="network" hidden>
+<small>CHAIN 110110 &nbsp; / &nbsp; ETHASH</small><h1>Network</h1>
+<div class="status" id="health" role="status">Waiting for a verified sample…</div>
+<div class="grid" id="stats"></div>
+<div class="row"><h2>Recent blocks</h2><button id="pause">Pause updates</button></div>
+<div id="bars"></div><p>Time between blocks in seconds, oldest to newest. Hashrate is estimated from difficulty across 11 intervals. Reward addresses can represent multiple miners or belong to one operator.</p>
+<div class="scroll"><table><thead><tr><th>Block</th><th>UTC</th><th>Hash</th><th>Reward address</th><th>Tx</th></tr></thead><tbody></tbody></table></div>
+<h2>Chain comparison</h2><p id="checks">A second RPC is required to compare block hashes.</p>
+</section>
+<section id="pool" hidden><small>POOL &nbsp; / &nbsp; DEVELOPMENT</small><h1>Mars Pool</h1>
+<div class="status">Private testing only. Public connections and payouts are closed.</div>
+<div id="telemetry"></div>
+<h2>Prefer to mine today?</h2><p>The desktop app runs a local node. Mine solo and keep the full reward for blocks accepted by the network. Pool testing does not affect solo mining.</p><a href="/mine" class="cta">Explore solo mining ↗</a></section>
+</main><footer>MARS CREDIT &nbsp; / &nbsp; 110110 <a href="https://blockscan.marscredit.xyz">Block explorer ↗</a></footer></body></html>
