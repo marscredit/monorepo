@@ -9,10 +9,11 @@ interface StatCardProps {
   value: string
   hint?: string
   className?: string
+  glass?: boolean
   delay?: number
 }
 
-export function StatCard({ label, value, hint, className, delay = 0 }: StatCardProps) {
+export function StatCard({ label, value, hint, className, glass, delay = 0 }: StatCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -20,7 +21,7 @@ export function StatCard({ label, value, hint, className, delay = 0 }: StatCardP
       transition={{ duration: 0.5, delay }}
       className={cn("transition-all duration-200", className)}
     >
-      <Card className="text-center relative">
+      <Card className={cn("text-center relative", glass && "bg-white/5 backdrop-blur-md")}>
         <div className="relative z-10">
           <div className="text-sm font-medium text-text-lo uppercase tracking-wider">
             {label}

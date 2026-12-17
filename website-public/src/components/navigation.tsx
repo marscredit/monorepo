@@ -12,6 +12,8 @@ import { DOWNLOADS, LINUX_DOWNLOAD } from "@/lib/download"
 const navigation = [
   { name: "Home", href: "/" },
   { name: "Start Mining", href: "/start-mining" },
+  { name: "Network", href: "/network" },
+  { name: "Pool", href: "/pool" },
   { name: "The Story", href: "/story" },
   { name: "Tokenomics", href: "/tokenomics" },
   { name: "Updates", href: "/updates" },
@@ -49,7 +51,7 @@ export function Navigation() {
     <header className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-6 px-4">
       <div
         className={cn(
-          "w-full max-w-5xl rounded-full border border-white/10 transition-all duration-300 shadow-2xl shadow-black/50",
+          "w-full max-w-6xl rounded-full border border-white/10 transition-all duration-300 shadow-2xl shadow-black/50",
           isScrolled
             ? "bg-black/40 backdrop-blur-2xl"
             : "bg-black/30 backdrop-blur-2xl"
@@ -70,7 +72,7 @@ export function Navigation() {
             </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center space-x-6">
+          <nav className="hidden xl:flex items-center space-x-4 xl:space-x-6">
             {navigation.map((item) => (
               <Link
                 key={item.name}
@@ -133,7 +135,7 @@ export function Navigation() {
 
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden text-white"
+            className="xl:hidden text-white"
             aria-label="Toggle menu"
           >
             {isMobileMenuOpen ? (
@@ -148,7 +150,7 @@ export function Navigation() {
       </div>
 
       {isMobileMenuOpen && (
-        <div className="lg:hidden w-full max-w-5xl mt-2 rounded-2xl border border-white/10 bg-black/40 backdrop-blur-2xl shadow-2xl shadow-black/50 py-4 px-6">
+        <div className="xl:hidden w-full max-w-6xl mt-2 rounded-2xl border border-white/10 bg-black/40 backdrop-blur-2xl shadow-2xl shadow-black/50 py-4 px-6">
           <nav className="flex flex-col space-y-4">
             {navigation.map((item) => (
               <Link

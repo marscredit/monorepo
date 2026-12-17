@@ -6,6 +6,8 @@ const baseUrl = site.url
 const staticPaths = [
   "",
   "/start-mining",
+  "/network",
+  "/pool",
   "/story",
   "/tokenomics",
   "/updates",
