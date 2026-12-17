@@ -1,4 +1,4 @@
-name: Mars bridge lab
+name: Mars Credit V4 sandbox
 on:
   pull_request:
     paths: ["mars-app/**", "Dockerfile.mars-app", ".github/workflows/mars-lab.yml"]
@@ -7,7 +7,10 @@ permissions:
 jobs:
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: mars-app/v4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,10 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test mars-app/model.test.cjs
-      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.59.1
+      - run: npx playwright install chromium
+      - run: node browser.test.cjs
+      - uses: actions/upload-artifact@v4
         with:
-          version: v1.7.1
-      - run: npm install --ignore-scripts --no-audit --no-fund && forge test -vv
-        working-directory: mars-app/contracts
+          name: mars-credit-v4-simulator
+          path: mars-app/v4/dist/index.html
       - run: docker build -f Dockerfile.mars-app -t mars-app:test .
+        working-directory: .
