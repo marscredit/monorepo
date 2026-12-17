@@ -1,0 +1,28 @@
+name: Release Mars simulator
+on:
+  push:
+    branches: [release/mars-simulator-d9e4b7e]
+permissions:
+  contents: read
+concurrency: mars-simulator-release
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            mars-app/web
+            mars-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test mars-app/model.test.cjs && node mars-app/release.cjs --check
+      - name: Install pinned Railway CLI
+        run: npm install --global @railway/cli@5.71.0
+      - name: Verify target and release pinned static simulator
+        env:
+          RAILWAY_TOKEN: ${{ secrets.MARS_RAILWAY_TOKEN || secrets.LIQUIDITY_RAILWAY || secrets.RAILWAY_TOKEN }}
+        run: node mars-app/release.cjs
