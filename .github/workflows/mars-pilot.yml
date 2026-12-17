@@ -3,7 +3,7 @@ on:
   push:
     branches: ["codex/mine-mars-pilot-20261216"]
   pull_request:
-    paths: ["public-apps/**", "rocky-pool/**", "Dockerfile.mars-public*", ".github/workflows/mars-pilot.yml"]
+    paths: ["public-apps/**", "tools/mars-web-release*.cjs", "rocky-pool/**", "Dockerfile.mars-public*", ".github/workflows/mars-pilot.yml"]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
           sparse-checkout: |
             public-apps
             rocky-pool
+            tools
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -24,6 +25,7 @@ jobs:
           for f in public-apps/*.cjs public-apps/app.js rocky-pool/*.cjs; do node --check "$f"; done
           node rocky-pool/test.cjs
           node public-apps/smoke.cjs
+          node tools/mars-web-release-test.cjs
       - run: |
           docker build -f Dockerfile.mars-public -t mars-public:test .
           docker run --rm --network none --entrypoint sh mars-public:test -c 'test ! -e /srv/rocky-pool && test -f /srv/server.cjs'

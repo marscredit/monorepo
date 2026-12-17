@@ -33,3 +33,12 @@ Launch copy for the official site and community channels after URL verification
 **Mine Mars while you sleep.** Already have a Mac or Windows PC? Run a Mars Credit node and try solo mining. Start with a short session. Check your electricity cost, verify your block height and see whether you find a block. Solo rewards vary. Get the setup guide at [Mine Mars](/mine).
 
 First week goal is ten independently operated, synced nodes. Publish the counts and any sync issues. Keep pool enrollment closed until the pilot passes.
+
+### First deployment from an authorized Mac
+
+The optional release helper reads a local project token at runtime. It never uploads the working tree. Use Node 24, the Railway CLI, and the exact authorized project name. Run the check first. This helper creates new services only and will stop if either already exists. If a partial deployment fails, inspect Railway and finish the missing steps manually. It does not remove any existing services.
+
+    node tools/mars-web-release.cjs --check "PROJECT NAME"
+    node tools/mars-web-release.cjs --deploy "PROJECT NAME"
+
+Generated URLs are printed before deployment and verified afterward. Set the independent comparator and optional telemetry credentials separately on the appropriate service. The status page must continue to report single-source data until a second independently operated endpoint is configured.
