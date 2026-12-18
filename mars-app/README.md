@@ -1,15 +1,19 @@
-# Mars Credit · V4 simulator
+# Mars Credit · V4 exchange
 
-This project builds a static, in-memory exchange. It is intended for simulation only. No wallet or live funds are required. The previous demo is retired.
+The web entry point is dist/market.html. It reads Mars Credit chain 110110 through https://rpc.marscredit.xyz or an injected wallet. It has no practice accounts, bundled markets or artificial remote balances. A local EVM remains in the test suite. Do not serve dist/index.html or use the old simulator release script.
 
-From mars-app/v4 on Node 22, run `npm install --ignore-scripts`, `npm run build` and `npm test`. Open dist/index.html or build from the repository root with `docker build -f Dockerfile.mars-app -t mars-app .`. The static server listens on port 8080.
+## Start
 
-## Try it
+Use Node 22 in mars-app/v4. Run `npm install --ignore-scripts`, `npm run build` and `npm test`. Build the web server from the repository root with `docker build -f Dockerfile.mars-app -t mars-app .`. Only market.html is served by nginx on port 8080. The RPC allowlist is required both in the document and in the HTTP header. Wallet extensions may require an HTTPS site. Enable site access only for the wallet you choose.
 
-1. Launch an ERC-20 using Wallet A. Choose Set up liquidity and pair it with WMARS. Set an initial price and fee policy. Initialize, choose a range and deposit both assets.
-2. Open Wallet A and switch to Wallet B. It starts with 2,000 WMARS. Choose your pool, reverse direction if needed and buy your token. Switch back to A under Pools and collect fees.
-3. Sponsor a vault in Stake. Choose the new token, reward budget, lock and duration. Use Wallet B to deposit tokens bought earlier, advance the local clock and redeem.
-4. In Bridge, choose a network and your token. Reverse to send from Mars. Reverse again to return the balance. To bring in USDC, select Base and USDC. The resulting claim is available in Pools.
-5. Inspect simulated balances, transfers, protocol fees and local transactions under either wallet. Reloading resets the session.
+1. Connect an injected wallet or enter an address for watch-only mode. Account sharing is requested on click. Changing networks also requires a separate user gesture.
+2. Choose native MARS or import a Mars ERC-20 contract. The app checks code and reads its symbol, decimals, total supply and available balance. Anyone can copy a ticker.
+3. Select a fee, starting price, active range and maximum deposits. The graph shows calculated position composition by price. It contains no market history. Review shows the actual tick boundaries, deposit amounts and unsigned createAndAdd data. A draft is stored only when saved. It never appears as an on-chain pool.
+4. Under Contracts, supply an existing Mars router address. Its runtime and the manager and factory runtimes must match this build outside compiler-declared immutable fields. The manager must list that router as protocol fee controller. This checks compatibility only. Never assume an address is trustworthy based on this test alone. The pool list reads up to 20 entries, newest first.
+5. Launch and Stake produce unsigned creation data for a fixed-supply ERC-20 and an ERC-4626 reward vault. No unapproved fee recipient is included. Quotes are calls against verified pools. This client never submits or signs transactions. Bridging is unavailable until a real route is verified.
 
-Read [the bridge comparison and fork notes](v4/FORK.md) for the exact source, test, licensing and security boundaries. The build is independent of the public site, live nodes and any earlier bridge.
+## Scope and verification
+
+No production deployment address, production licensing clearance, audit, bridge validator set or token issuer endorsement is assumed. Native MARS uses the V4 zero currency. The router limits native settlement to the caller's value and refunds excess after settlement. Atomic creation enforces a deadline and minimum liquidity. See v4/FORK.md for the London changes, upstream notices and bridge comparison.
+
+market.test.cjs executes the UI's actual encoded calls against disposable contracts and checks rollback, transfers, refunds, the wallet interface, token deployment and vault deployment. market.browser.cjs checks desktop and mobile Chromium on a GitHub runner with a test provider. live-check.cjs reads public site and network status without a user account. These tests do not replace a security review.

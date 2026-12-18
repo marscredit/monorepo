@@ -1,4 +1,6 @@
-# Mars Credit V4 · simulation notes
+# Mars Credit V4 · fork and test notes
+
+The hosted client is now built separately as market.html. It reads actual chain and wallet state and has no signing function. The simulated fees, bridge, wallet fixtures and in-memory ledger described below apply only to the original test harness. The router also supports native MARS, atomic createAndAdd, a minimum liquidity check and a deadline. Read ../README.md for the current interface.
 
 ## Bridge comparison
 

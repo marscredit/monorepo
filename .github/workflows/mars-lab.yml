@@ -1,4 +1,4 @@
-name: Mars Credit V4 sandbox
+name: Mars Credit V4 exchange
 on:
   pull_request:
     paths: ["mars-app/**", "Dockerfile.mars-app", ".github/workflows/mars-lab.yml"]
@@ -26,6 +26,13 @@ jobs:
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.59.1
       - run: npx playwright install chromium --only-shell
       - run: node browser.test.cjs
+      - run: node market.browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mars-credit-wallet-build
+          path: |
+            mars-app/v4/dist/market.html
+            mars-app/v4/dist/pool-*.png
       - uses: actions/upload-artifact@v4
         with:
           name: mars-credit-v4-simulator
@@ -37,6 +44,8 @@ jobs:
           docker run --rm -d --name mars-v4-check -p 127.0.0.1:8080:8080 mars-app:test
           trap 'docker logs mars-v4-check; docker stop mars-v4-check' EXIT
           curl --fail --retry 8 --retry-all-errors --retry-delay 1 --max-time 15 --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
-          grep -i "connect-src 'none'" /tmp/headers
-          grep -q 'Mars Credit · Exchange' /tmp/response
-          grep -q 'Simulation' /tmp/response
+          grep -i "connect-src https://rpc.marscredit.xyz" /tmp/headers
+          grep -q 'Liquidity · Mars Credit' /tmp/response
+          grep -q 'eth_requestAccounts' /tmp/response
+          if grep -Eq 'eth_sendTransaction|eth_sign|Ganache' /tmp/response; then exit 1; fi
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing)" = 404
