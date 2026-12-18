@@ -20,14 +20,18 @@ async function run(){
  const b=await read('eth_getBlockByNumber',['latest',false])
  console.log('Mars block',Number(b.number),'gas limit',Number(b.gasLimit))
  const a='0x'+'1'.repeat(40),f='0x'+'2'.repeat(40)
+ let failures=0
  for(const [key,args] of [
   ['FixedSupplyToken',[{text:'Compatibility check'},{text:'CHECK'},1n]],
   ['PoolManager',[a]],['HookFactory',[]],['MarsRouter',[a,f]],['RewardVault',[a,1,30]]
  ]){
+   try{
    const data=math.call(key,'constructor',args)
-   const result=await read('eth_call',[{data,gas:b.gasLimit},b.number])
+   const result=await read('eth_call',[{from:a,data,gas:b.gasLimit},b.number])
    if(!math.match(key,result))throw Error(key+' bytecode mismatch')
    console.log('PASS live eth_call constructor',key,'block',Number(b.number),'runtime bytes',(result.length-2)/2)
+   }catch(e){failures++;console.error('Constructor check failed',key,e.message)}
  }
+ assert.equal(failures,0)
 }
 run().catch(e=>{console.error('RPC compatibility check incomplete',e.message);process.exitCode=1})
