@@ -21,12 +21,21 @@ const bit=n=>'0x'+m.hex(n)
 const rpc=(method,...params)=>vm.request({method,params})
 async function run(){
  const {router,manager,me,account}=await test.start()
+ const deployed=await rpc('eth_getCode',router,'latest')
+ assert(m.match('MarsRouter',deployed))
+ const start=Object.values(contracts.MarsRouter.immutables).find(x=>x.length>1)[0].start*2+2
+ const altered=deployed.slice(0,start)+(deployed[start]==='0'?'1':'0')+deployed.slice(start+1)
+ assert.equal(m.match('MarsRouter',altered),false)
  const native={a:m.zero,d:18,s:'MARS'},t=test.tokens[1]
  const env=new EventEmitter()
  env.request=async ({method,params=[]})=>method==='eth_requestAccounts'?[me]:rpc(method,...params)
  const events=[]
  const web=fs.readFileSync('dist/market.html','utf8')
  assert(!/BridgeModel|Ganache|eth_sendRawTransaction|personal_sign|eth_sign|unsafe-eval/i.test(web))
+ assert(!web.includes("script-src 'unsafe-inline'"))
+ const script=web.split('<script>')[1].split('</script>')[0]
+ const digest=require('node:crypto').createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')
+ assert(web.includes("script-src 'sha256-"+digest+"'"))
  assert(web.includes('connect-src https://rpc.marscredit.xyz'))
  const vc=new VirtualConsole()
  const errors=[]

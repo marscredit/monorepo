@@ -45,7 +45,17 @@ function MarketMath(contracts, factors) {
    const c=contracts[key]
    if(!c.runtime||!code||code.length!==c.runtime.length+2)return false
    let clean=code.slice(2).toLowerCase()
-   for(const {start,length} of Object.values(c.immutables||{}).flat())clean=clean.slice(0,start*2)+'0'.repeat(2*length)+clean.slice((start+length)*2)
+   // Solidity writes one value to every reference of a given immutable.
+   // A contract with an honest getter and a different spender must fail.
+   for(const refs of Object.values(c.immutables||{})){
+     let value
+     for(const {start,length} of refs){
+       const part=clean.slice(start*2,(start+length)*2)
+       if(value!==undefined&&value!==part)return false
+       value=part
+       clean=clean.slice(0,start*2)+'0'.repeat(2*length)+clean.slice((start+length)*2)
+     }
+   }
    return clean===c.runtime
  }
  function root(n){
