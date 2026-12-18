@@ -38,7 +38,7 @@ async function run(){
    const card=await page.locator('.setup').boundingBox()
    if(width>=1024)assert(card.width>width*.8)
    await click('launch');await page.fill('#name','A');await page.fill('#symbol','Q');await page.fill('#supply','12')
-   await click('prepareToken');await page.locator('#plan').waitFor()
+   await click('prepareToken');await page.locator('#modal summary').click();await page.locator('#plan').waitFor()
    await click('close')
    for(const tab of ['stake','bridge','swap','pools','new'])await click(tab)
    assert.deepEqual(foreign,[])
