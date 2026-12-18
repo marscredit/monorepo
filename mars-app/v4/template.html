@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mars Credit · Exchange</title>
+<style>
+@font-face{font-family:Stack;src:url(data:font/ttf;base64,{{font}}) format('truetype');font-weight:200 800}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#b9b6bf;--line:#ffffff1b;--red:#ff514e;--glass:#161519c9;--bright:#fff;--tint:#ff8984}
+body{margin:0;background:#09090c;color:#f8f7fb;font:15px/1.46 -apple-system,BlinkMacSystemFont,Arial,sans-serif;min-height:100vh;overflow-x:hidden}
+#sky{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 125%,#741813 0,transparent 65%),linear-gradient(120deg,#100d12,#07070a 52%,#100b0e);overflow:hidden}
+#planet{position:absolute;inset:0;width:100%;height:100%}
+header,nav,.row,.brand,.end,.tabs,.token,footer{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{padding:18px clamp(18px,4vw,66px);border-bottom:1px solid var(--line);background:#09090c88}
+.brand{font:650 22px Stack,sans-serif;letter-spacing:-.045em;white-space:nowrap;gap:9px}
+.brand img{width:34px;height:34px}
+nav{gap:4px}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:14px;background:#ffffff09;min-width:0;padding:12px 14px}
+button,select{cursor:pointer;transition:background .16s ease,border-color .16s ease}
+button{font-weight:600}
+button:hover,select:hover{background-color:#ffffff18;border-color:#ffffff36}
+select{max-width:100%} option{color:white;background:#242327}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+button.flat,nav button{background:none;border-color:transparent;padding:10px 16px;color:var(--muted)}
+nav button.active,nav button:hover,.tabs .active{color:white;background:#ffffff10}
+.end{gap:18px}
+.pill,.eyebrow{font:650 11px Stack,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.pill{color:#ffac86;display:inline-flex;align-items:center;gap:7px}
+.pill:before{content:'';background:#ff8057;width:7px;height:7px;border-radius:50%;box-shadow:0 0 12px #ff795e}
+#wallet{font-variant-numeric:tabular-nums;border-radius:22px;padding:11px 17px}
+main{width:min(100% - 28px,508px);margin:clamp(28px,7vh,90px) auto 50px}
+main.wide{max-width:790px;width:min(100% - 28px,790px)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Stack,sans-serif;letter-spacing:-.035em;font-weight:620;line-height:1.16}
+h1{font-size:clamp(32px,4vw,45px);margin:8px 0 20px}
+h2{font-size:23px}h3{font-size:18px}
+.eyebrow{color:var(--tint)}
+.card,.item{border:1px solid #ffffff26;background:linear-gradient(135deg,#ffffff08,transparent 62%),var(--glass);box-shadow:0 20px 65px #0005,inset 0 1px #ffffff09;border-radius:26px;padding:21px;backdrop-filter:blur(24px)}
+.item{border-radius:20px;padding:18px;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid>*{min-width:0}
+.stack{display:grid;gap:14px}
+.stack>*{min-width:0}
+.row{flex-wrap:wrap}
+.tabs{gap:5px;flex-wrap:wrap}
+.tabs button,.small{padding:8px 12px;font-size:13px;border-radius:12px}
+label,.sub,small,footer,summary{color:var(--muted);font-size:13px}
+label{display:grid;gap:7px}
+label input,label select{font-size:16px;color:white;width:100%}
+p.sub{line-height:1.55}
+.box{padding:16px 17px;border-radius:19px;border:1px solid var(--line);background:#0707096e}
+.box .row{flex-wrap:nowrap}
+.amount,.output{flex:1;background:none;font:520 34px Stack,sans-serif;letter-spacing:-.03em;border:0;padding:6px 0;overflow:hidden;text-overflow:ellipsis;min-width:0;width:0}
+.amount::placeholder{color:#77747a}
+.token{flex:none;border-radius:40px;background:#ffffff10;border:1px solid var(--line);padding:6px 12px 6px 7px;font:600 16px Stack,sans-serif;gap:8px}
+.icon{display:inline-grid;place-items:center;background:linear-gradient(135deg,#f57657,#a31a16);border-radius:50%;font:700 15px Stack,sans-serif;width:28px;height:28px}
+.icon.ring{background:url(data:image/png;base64,{{mark}}) center/cover}
+.flip{display:block;position:relative;margin:-12px auto;width:41px;height:41px;line-height:1;padding:0;font-size:21px;border:4px solid #1c1b1e;background:#343237;border-radius:14px}
+.flip:hover{background:#514d55}
+.primary{padding:15px 18px;border:1px solid #ff747020;background:linear-gradient(110deg,#f83631,#e52322);color:white;border-radius:15px;font:620 17px Stack,sans-serif;letter-spacing:-.01em;box-shadow:0 7px 26px #ed21161c;width:100%}
+.primary:hover{background:#ff4842}
+.action{color:var(--tint);padding:3px;border:0;background:none;font-size:13px}
+.primary:disabled{background:#51494e}
+.big{font:540 28px Stack,sans-serif;overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.info{font-size:13px;display:grid;gap:6px;color:var(--muted)}
+.info b{font-weight:500;color:white}
+details{overflow-wrap:anywhere}
+summary{cursor:pointer}
+summary+*{margin-top:9px}
+details p{color:#cfccd0;font-size:13px;line-height:1.65}
+footer{width:min(94%,790px);margin:0 auto 25px;font-size:12px;justify-content:center;text-align:center;gap:7px;flex-wrap:wrap}
+#notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:13px 19px;border:1px solid #fff3;box-shadow:0 12px 50px #0009;background:#27252c;border-radius:14px;width:max-content;max-width:92%;z-index:3}
+code{font:12px ui-monospace,monospace;overflow-wrap:anywhere;color:#dfdae2}
+#note{color:#ff9d92;font-size:13px}
+#note:empty{display:none}
+.busy{pointer-events:none;opacity:.7}
+@media(max-width:880px){header{flex-wrap:wrap;padding:14px 16px;gap:10px}.brand{font-size:19px}.end{gap:10px}nav{justify-content:center;width:100%;order:3}nav button{padding:8px 11px}main{margin-top:32px}}
+@media(max-width:540px){.brand{font-size:16px;gap:6px}.brand img{width:25px;height:25px}.end{gap:7px}.pill{font-size:9px;letter-spacing:.04em;gap:4px}#wallet{font-size:12px;padding:8px}.card,.item{padding:15px}.grid{grid-template-columns:1fr}.amount,.output{font-size:28px}nav button{padding:8px;font-size:14px}.token{font-size:14px}.box{padding:14px}.tabs{gap:4px}.row{gap:8px}.big{font-size:24px}}
+</style></head><body>
+<div id="sky"><canvas id="planet"></canvas></div>
+<header><div class="brand"><img src="data:image/png;base64,{{mark}}" alt="">Mars Credit</div>
+<nav id="nav" aria-label="Exchange"></nav><div class="end"><span class="pill">Simulation</span><button id="wallet" data-act="wallet" disabled>Portfolio</button></div></header>
+<main id="main" aria-live="polite"><div class="card stack"><h2>Starting your exchange…</h2><p class="sub">Creating local V4 contracts and funding your practice wallet.</p></div></main>
+<footer>Simulated assets only · Reloading resets your session <button class="action" data-act="about">How it works</button></footer>
+<div id="notice" role="status" hidden></div>
+<script>{{code}}</script>
+</body></html>

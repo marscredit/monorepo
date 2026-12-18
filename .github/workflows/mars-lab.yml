@@ -1,0 +1,50 @@
+name: Mars Credit V4 exchange
+on:
+  pull_request:
+    paths: ["mars-app/**", "Dockerfile.mars-app", ".github/workflows/mars-lab.yml"]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: mars-app/v4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: mars-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node live-check.cjs
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: node mars-compat.cjs
+      - run: npm test
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.59.1
+      - run: npx playwright install chromium --only-shell
+      - run: node browser.test.cjs
+      - run: node market.browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mars-credit-wallet-build
+          path: |
+            mars-app/v4/dist/market.html
+            mars-app/v4/dist/pool-*.png
+      - run: docker build -f Dockerfile.mars-app -t mars-app:test .
+        working-directory: .
+      - name: Check static service on port 8080
+        run: |
+          docker run --rm -d --name mars-v4-check -p 127.0.0.1:8080:8080 mars-app:test
+          trap 'docker logs mars-v4-check; docker stop mars-v4-check' EXIT
+          curl --fail --retry 8 --retry-all-errors --retry-delay 1 --max-time 15 --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
+          grep -i "connect-src https://rpc.marscredit.xyz" /tmp/headers
+          grep -q 'Liquidity · Mars Credit' /tmp/response
+          sha256sum /tmp/response
+          grep -q 'eth_requestAccounts' /tmp/response
+          grep -q 'eth_sendTransaction' /tmp/response
+          if grep -Eq 'eth_sendRawTransaction|eth_sign|Ganache' /tmp/response; then exit 1; fi
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing)" = 404

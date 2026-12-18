@@ -1,0 +1,17 @@
+{
+  "name":"mars-credit-v4",
+  "version":"0.1.0",
+  "private":true,
+  "scripts":{
+    "build":"node compile.cjs && node build.cjs && node market-build.cjs",
+    "test":"node test.cjs && node dom.test.cjs && node market.test.cjs"
+  },
+  "devDependencies":{
+    "esbuild":"0.28.2",
+    "fake-indexeddb":"6.2.8",
+    "ganache":"7.9.2",
+    "js-sha3":"0.8.0",
+    "jsdom":"24.1.3",
+    "solc":"0.8.30"
+  }
+}
