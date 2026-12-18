@@ -73,11 +73,11 @@ function MarketMath(contracts, factors) {
    while(l<h){const mid=Math.floor((l+h+1)/2);if(sqrtAt(mid*60)<=x)l=mid;else h=mid-1}
    return 60*(l+(up&&sqrtAt(60*l)<x?1:0))
  }
- function position(a,b,price,low,high,x,y){
+ function position(a,b,price,low,high,x,y,existing){
    ensure(a&&b&&a.a!==b.a,'Choose two different assets.')
    const rev=a.a>b.a
-   const p=ratioAt(price,a,b,rev)
-   let lo=-upper,hi=upper
+   const p=existing?.p??ratioAt(price,a,b,rev)
+   let lo=existing?.lo??-upper,hi=existing?.hi??upper
    ensure(p>sqrtAt(lo)&&p<sqrtAt(hi),'Starting price exceeds the supported range.')
    if(low!==null||high!==null){
      const l=ratioAt(rev?high:low,a,b,rev),h=ratioAt(rev?low:high,a,b,rev)

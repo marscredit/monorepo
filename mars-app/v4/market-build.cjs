@@ -6,14 +6,14 @@ const compiled=JSON.parse(read('dist/contracts.json'))
 const included=['MarsRouter','PoolManager','HookFactory','FixedSupplyToken','RewardVault']
 const contracts=Object.fromEntries(included.map(k=>{
  const {code,runtime,methods,immutables}=compiled[k]
- return [k,['FixedSupplyToken','RewardVault'].includes(k)?{code,methods}:{runtime,methods,immutables}]
+ return [k,{code,runtime,methods,immutables}]
 }))
 const factors=[...new Set(read('core/src/libraries/TickMath.sol').match(/0x[0-9a-f]{22,32}\b/g))]
 if(factors.length!==20)throw Error('Tick constants '+factors.length)
 const notices=['core/licenses/BUSL_LICENSE','core/licenses/MIT_LICENSE','oz/LICENSE','OFL.txt'].map(read).join('\n\n')
 const config=JSON.stringify({contracts,factors,notices})
-const code=['const networkBuild='+config,read('market.js'),read('wallet.js'),read('exchange.js')].join('\n;\n')
-if(/eth_send|personal_sign|eth_sign|ganache|BridgeModel|RemoteClaim|<\/script/i.test(code))throw Error('Disallowed embedded code')
+const code=['const networkBuild='+config,read('market.js'),read('wallet.js'),read('transactions.js'),read('exchange.js')].join('\n;\n')
+if(/eth_sendRawTransaction|personal_sign|eth_sign|ganache|BridgeModel|RemoteClaim|<\/script/i.test(code))throw Error('Disallowed embedded code')
 const parts={code,font:b64('StackSansNotch.ttf'),mark:b64('mark.png')}
 const html=read('exchange.html').replace(/{{(font|mark|code)}}/g,(_,k)=>parts[k])
 fs.writeFileSync('dist/market.json',JSON.stringify({contracts,factors}))

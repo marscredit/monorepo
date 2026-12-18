@@ -1,5 +1,5 @@
 'use strict'
-// Only explicit account access, network selection and read calls may reach a wallet.
+// Account access, chain selection and reads. Only transactions.js can request a transaction.
 function MarsConnection(win,math,onChange){
  const {zero,address,ensure,call}=math
  const chainId=110110,hexId='0x1ae1e',rpc='https://rpc.marscredit.xyz',explorer='https://blockscan.marscredit.xyz'

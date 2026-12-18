@@ -45,8 +45,9 @@ contract HookFactory {
     }
 }
 
-/// Exact-input adapter for native MARS and ERC-20s. Unreviewed integration build.
-/// Each position belongs to its original depositor, with a separate salt per position.
+interface IOwner { function owner() external view returns(address); }
+
+/// Exact-input adapter for native MARS and ERC-20s. Each position has a separate owner and salt.
 contract MarsRouter {
     using SafeERC20 for IERC20;
     using StateLibrary for IPoolManager;
@@ -58,6 +59,7 @@ contract MarsRouter {
     mapping(uint256=>Position) public positions;
     uint256 public poolCount;
     uint256 public positionCount;
+    event PositionOpened(address indexed owner,uint256 indexed pool,uint256 indexed position);
     constructor(IPoolManager m,HookFactory f) { manager=m; factory=f; }
 
     function create(address a,address b,uint24 fee,uint160 sqrtPrice,address hook) public returns(uint256 id) {
@@ -100,6 +102,7 @@ contract MarsRouter {
         require(q>0 && q<=uint128(type(int128).max));
         units=uint128(q);
         positions[pos=++positionCount]=Position(msg.sender,id,lo,hi,units);
+        emit PositionOpened(msg.sender,id,pos);
         (int256 d0,int256 d1)=execute(Operation(msg.sender,id,pos,int256(q),false,msg.value));
         require(d0<=0 && d1<=0);
         paid0=uint256(-d0);
@@ -112,7 +115,19 @@ contract MarsRouter {
             require(refunded,"refund failed");
         }
     }
-    function remove(uint256 pos,uint128 units) external returns(uint256,uint256) {
+    function addUntil(uint256 id,int24 lo,int24 hi,uint256 max0,uint256 max1,uint128 minUnits,uint256 deadline)
+        external payable returns(uint256 pos,uint128 units,uint256 paid0,uint256 paid1) {
+        require(block.timestamp<=deadline && minUnits>0,"stale quote");
+        (pos,units,paid0,paid1)=add(id,lo,hi,max0,max1);
+        require(units>=minUnits,"liquidity minimum");
+    }
+    function removeUntil(uint256 pos,uint128 units,uint256 min0,uint256 min1,uint256 deadline)
+        external returns(uint256 a,uint256 b) {
+        require(block.timestamp<=deadline,"stale quote");
+        (a,b)=remove(pos,units);
+        require(a>=min0 && b>=min1,"position minimum");
+    }
+    function remove(uint256 pos,uint128 units) public returns(uint256,uint256) {
         Position storage s=positions[pos];
         require(s.owner==msg.sender && s.liquidity>0 && s.liquidity>=units);
         s.liquidity-=units;
@@ -120,7 +135,17 @@ contract MarsRouter {
         require(a>=0 && b>=0);
         return (uint256(a),uint256(b));
     }
-    function trade(uint256 id,bool zeroForOne,uint128 input,uint256 minOutput) external payable returns(uint256 output) {
+    /// Only the current PoolManager owner can collect fees to its own account.
+    function withdrawProtocolFees(address token) external returns(uint256) {
+        address owner=IOwner(address(manager)).owner();
+        require(msg.sender==owner,"only manager owner");
+        return manager.collectProtocolFees(owner,Currency.wrap(token),0);
+    }
+    function tradeUntil(uint256 id,bool zeroForOne,uint128 input,uint256 minOutput,uint256 deadline) external payable returns(uint256) {
+        require(block.timestamp<=deadline && minOutput>0,"quote expired");
+        return trade(id,zeroForOne,input,minOutput);
+    }
+    function trade(uint256 id,bool zeroForOne,uint128 input,uint256 minOutput) public payable returns(uint256 output) {
         require(input>0);
         require(msg.value==(zeroForOne && Currency.unwrap(pools[id].currency0)==address(0)?input:0),"native input");
         (int256 a,int256 b)=execute(Operation(msg.sender,id,0,-int256(uint256(input)),zeroForOne,msg.value));

@@ -33,10 +33,6 @@ jobs:
           path: |
             mars-app/v4/dist/market.html
             mars-app/v4/dist/pool-*.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mars-credit-v4-simulator
-          path: mars-app/v4/dist/index.html
       - run: docker build -f Dockerfile.mars-app -t mars-app:test .
         working-directory: .
       - name: Check static service on port 8080
@@ -46,6 +42,8 @@ jobs:
           curl --fail --retry 8 --retry-all-errors --retry-delay 1 --max-time 15 --dump-header /tmp/headers http://127.0.0.1:8080/ -o /tmp/response
           grep -i "connect-src https://rpc.marscredit.xyz" /tmp/headers
           grep -q 'Liquidity · Mars Credit' /tmp/response
+          sha256sum /tmp/response
           grep -q 'eth_requestAccounts' /tmp/response
-          if grep -Eq 'eth_sendTransaction|eth_sign|Ganache' /tmp/response; then exit 1; fi
+          grep -q 'eth_sendTransaction' /tmp/response
+          if grep -Eq 'eth_sendRawTransaction|eth_sign|Ganache' /tmp/response; then exit 1; fi
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing)" = 404

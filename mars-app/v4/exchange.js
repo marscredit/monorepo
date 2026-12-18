@@ -76,12 +76,12 @@ function wallet(){
     show(st.watch?'Watching address':'Connected wallet','<div class="code">'+link(st.account)+'</div><div class="big">'+amount(native)+' MARS</div>'+
       (st.provider&&!api.same(st.chain)?btn('switch','Switch to Mars Credit','primary'):'')+
       '<div class="stack tight">'+tokens.slice(1).map(t=>line(link(t.a)+' · '+asset(t),amount(t))).join('')+'</div>'+
-      btn('select:1','Import ERC-20')+btn('disconnect','Disconnect from app','bare')+
+      lastActivity()+btn('select:1','Import ERC-20')+btn('disconnect','Disconnect from app','bare')+
       '<p class="note">Disconnecting clears this session. Revoke wallet permissions in the extension.</p>')
     return
   }
   const list=api.discover()
-  show('Connect wallet','<p class="note">Read your Mars Credit address and balances. No signatures or transfers.</p>'+
+  show('Connect wallet','<p class="note">Connect to Mars Credit. You’ll confirm each transaction separately in your wallet.</p>'+
     (list.length?list.map((p,i)=>btn('link:'+i,icon('wallet')+' '+esc(p.name)+icon('arrow'),'entry')).join(''):
      '<div class="banner">No browser wallet detected. Open this page in a wallet’s browser or enable a wallet extension for this site.</div>'+btn('wallet','Detect wallets again','sm'))+
     '<hr>'+field('Or view a public Mars address','watchAddress','','0x…','text')+btn('watch','View address'))
@@ -207,7 +207,7 @@ function createView(){
  '<section class="card stack"><div class="row"><h2>Initial liquidity</h2>'+btn('wallet',st.account?short(st.account):'Connect wallet','link','id="walletAction"')+'</div>'+
  '<div id="switchNotice" hidden>'+btn('switch','Switch to Mars Credit','sm')+'</div>'+deposit(0)+deposit(1)+'<div class="stack tight subgrid" id="summary"></div>'+
  '<div id="error" role="alert" class="note warn" hidden></div>'+btn('review','Review pool '+icon('arrow'),'primary')+
- '<p class="note">'+(router?'Review unsigned calls. This build cannot send transactions.':'No verified V4 router is configured. You can save and review this pool, but publishing is unavailable.')+' '+btn('about','Contracts','link')+'</p></section></div></div>'
+ '<p class="note">'+(router?'Approve each token and confirm the deposit in your wallet.':'Connect a verified router or set up V4 to publish this pool.')+' '+btn('about','Contracts','link')+'</p></section></div></div>'
 }
 
 const key='mars.pool.110110.v1'
@@ -257,7 +257,7 @@ async function fetchPools(a){
    const [a,b]=await Promise.all([token(m.padAddress(x)),token(m.padAddress(y))])
    results.push({id,a,b,fee:Number(fee),spacing:Number(spacing),hook:m.padAddress(h),p,tick:Number(BigInt.asIntN(24,tick)),depth})
  }
- router=verified;publicPools=results;selectedPool=results[0]||null
+ router=verified;remember('router',router.a);publicPools=results;selectedPool=results[0]||null
  await refresh()
 }
 function detailView(){
@@ -271,20 +271,215 @@ function detailView(){
  '<div class="stack tight">'+line('Price',num(price)+' '+asset(p.b)+' per '+asset(p.a))+line('Active liquidity units',p.depth)+line('Block',Number(router.block).toLocaleString())+
  line('Protocol fee','0.02%')+line('Pool manager',link(router.manager))+line('Router',link(router.a))+line('Hook',dynamic?link(p.hook):'None')+'</div></div>'+
  '<div class="card stack"><h2>Wallet balances</h2>'+[p.a,p.b].map(t=>line(t.a===zero?'Native MARS':asset(t)+' '+link(t.a),amount(t))).join('')+
- btn('wallet',st.account?'Manage connection':'Connect wallet')+btn('swap','Quote swap','primary')+'</div></div></div>'
+ btn('wallet',st.account?'Manage connection':'Connect wallet')+btn('swap','Swap','primary')+'</div></div>'+managePositions()+'</div>'
 }
 function about(){
  show('V4 contracts','<p class="note">Mars Credit · Chain 110110</p>'+
- (router?line('Router',link(router.a))+line('Manager',link(router.manager)): '<div class="banner">No router address is published in this build. App hosting and on-chain contract deployment are separate.</div>')+
+ (router?line('Router',link(router.a))+line('Manager',link(router.manager))+line('Share this exchange',full('https://app.marscredit.xyz/?router='+router.a)): '<div class="banner">No router address is published in this build. App hosting and on-chain contract deployment are separate.</div>')+
  field('Mars V4 router address','router',router?.a||'','0x…','text')+btn('verify','Verify code and read pools','primary')+
  '<p class="note">This checks the router, manager, hook factory and fee controller. A match identifies this code version. It does not establish an audit or ensure that a token is safe.</p>'+
- '<details><summary>Source licenses</summary><pre id="credits"></pre></details>')
+ btn('setup','Operator · Set up V4')+'<details><summary>Source licenses</summary><pre id="credits"></pre></details>')
  $('credits').textContent=networkBuild.notices
 }
-function preview(name,summary,body,foot){
+const tx=Transactions(api,m)
+let pending,reviewed
+const deadlineAt=()=>Math.floor(Date.now()/1000)+1200
+const minimum=x=>x<=1n?x:x*995n/1000n
+const exact=(n,t)=>esc(display(n,t.d,t.d))+' '+asset(t)
+const full=a=>'<span class="long">'+esc(a)+'</span>'
+const hashLink=h=>'<a class="long" target="_blank" rel="noreferrer" href="'+api.explorer+'/tx/'+h+'">'+esc(h)+' ↗</a>'
+const remember=(k,v)=>{try{localStorage.setItem('mars.110110.'+k,v)}catch{}}
+const recall=k=>{try{return localStorage.getItem('mars.110110.'+k)||''}catch{return ''}}
+const addressCheck=async(k,a)=>{
+ a=m.address(a)
+ ensure(m.match(k,await api.read('eth_getCode',[a,'latest'])),k+' bytecode does not match this build.')
+ return a
+}
+function preview(name,summary,body,foot,plan){
  exported=JSON.stringify(body,(k,v)=>typeof v==='bigint'?v.toString():v,2)
- show(name,summary+'<div class="banner">'+foot+'</div><details><summary>Review unsigned data</summary><pre id="plan"></pre></details>'+btn('export','Download review file','primary'))
+ pending=plan?{...plan,summary,from:st.account}:null
+ const button=!plan?btn('about','Connect or set up V4','primary'):!st.provider?btn('wallet','Connect wallet','primary'):
+ !api.same(st.chain)?btn('switch','Switch to Mars Credit','primary'):btn('prepare','Review wallet steps','primary')
+ show(name,summary+'<div class="banner">'+foot+'</div>'+button+'<details><summary>Transaction data</summary><pre id="plan"></pre>'+btn('export','Download transaction data','sm')+'</details>')
  $('plan').textContent=exported
+}
+function planReview(plan,summary,foot){
+ preview(plan.title,summary,{chainId:110110,from:st.account,to:plan.to,data:plan.data,limits:plan.limits,wei:plan.amount||0n,deadline:plan.deadline},foot||'Review the amount and destination before signing. Network fees apply.',plan)
+}
+async function prepare(){
+ const id=dialogID,plan=pending,c=tx.context()
+ ensure(plan&&plan.from===c.from,'Account changed. Prepare this transaction again.')
+ const step=await tx.next(c,plan)
+ if(!modal.open||id!==dialogID)return
+ let details=''
+ for(const lim of plan.limits||[]){
+   if(step.approval&&lim.asset!==step.asset)continue
+   const t=await api.token(lim.asset)
+   details+=line(step.approval?'Allowance':'Maximum',exact(step.approval?step.limit:lim.max,t))+line('Token',full(t.a))
+ }
+ if(!modal.open||id!==dialogID)return
+ reviewed={plan,c,step}
+ show(step.title,line('Mars Credit','Chain 110110')+line('From',full(c.from))+
+ line(step.approval?'Spender':'Destination',step.approval?full(step.spender):step.to?full(step.to):'New contract')+
+ (step.approval?'<div class="banner">This sets a spending limit for '+esc(plan.title)+'. The allowance remains until used or revoked, even if you cancel the next step.</div>':plan.summary)+
+ details+line('Native value',exact(BigInt(step.value),native))+
+ (plan.deadline?line('Expires',new Date(plan.deadline*1000).toLocaleTimeString()):'')+
+ '<p class="note">Real funds. Check the network, amounts and gas in your wallet. These contracts have no independent audit.</p>'+
+ '<div id="progress" class="note" role="status"></div>'+btn('send','Confirm in wallet','primary'))
+}
+async function sendStep(){
+ const {plan,c,step}=reviewed,id=dialogID
+ const current=()=>modal.open&&id===dialogID&&st.account===c.from
+ const progress=$('progress')
+ $('message').hidden=true;$('message').textContent=''
+ progress.textContent='Checking transaction and estimating gas…'
+ let sent=false
+ try{
+   const result=await tx.send(c,plan,step,(phase,v)=>{
+     if(phase==='sent'){
+       sent=true
+       remember('lastHash.'+c.from,v)
+       if(current())progress.innerHTML='Waiting for receipt '+hashLink(v)
+     }
+     if(phase==='confirm'&&current())progress.textContent='Waiting for wallet confirmation…'
+     return current()
+   })
+   if(!current())return
+   const receipt=result.receipt
+   const info=line('Block',Number(receipt.blockNumber).toLocaleString())+hashLink(result.hash)
+   if(result.approval){
+     show('Allowance confirmed',info+(plan.approveOnly&&step.limit>0n?btn('resumeQuote','Get swap quote','primary'):btn('prepare','Review next step','primary')))
+     return
+   }
+   let extra=''
+   try{
+     if(plan.contract)extra=line('Contract',full(await addressCheck(plan.contract,receipt.contractAddress)))
+     if(!current())return
+     if(plan.done)extra+=(await plan.done(receipt))||''
+   }catch(e){extra+='<p class="note warn">Transaction mined. Refresh failed. '+esc(e.message)+'</p>'}
+   if(current())show('Transaction confirmed',info+extra+btn('close','Done',extra?'':'primary'))
+   await refresh()
+ }catch(e){
+   if(!current())return
+   if(sent)$('modal').querySelector('[data-do="send"]').remove()
+   else progress.textContent=''
+   throw e
+ }
+}
+function lastActivity(){
+ const h=recall('lastHash.'+st.account)
+ return /^0x[0-9a-f]{64}$/i.test(h)?line('Latest submission',hashLink(h)):''
+}
+const stages=['PoolManager','HookFactory','MarsRouter','Fee controller']
+const operatorKey=c=>'setup.'+c.from
+function savedStack(c){
+ const record=JSON.parse(recall(operatorKey(c))||'[]')
+ ensure(Array.isArray(record)&&record.length<=3,'Invalid installation record.')
+ return record.map(m.address)
+}
+const getAddress=async(a,k,name)=>m.padAddress(BigInt(await api.query(a,call(k,name))))
+async function validateStack(c,list,activated=false){
+ await tx.validate(c)
+ ensure(JSON.stringify(savedStack(c))===JSON.stringify(list),'Deployment progress changed. Review again.')
+ for(let i=0;i<list.length;i++)await addressCheck(stages[i],list[i])
+ if(!list.length)return
+ const [manager,factory,a]=list
+ ensure(await getAddress(manager,'PoolManager','owner')===c.from,'Only the manager owner can continue.')
+ const controller=await getAddress(manager,'PoolManager','protocolFeeController')
+ if(a){
+   ensure(await getAddress(a,'MarsRouter','manager')===manager&&await getAddress(a,'MarsRouter','factory')===factory,'Router links are incorrect.')
+   if(activated&&controller===a)return true
+ }
+ ensure(controller===zero,'The manager already has a fee controller. No replacement permitted here.')
+}
+async function setup(){
+ if(!st.provider)return wallet()
+ const c=tx.context(),list=savedStack(c),index=list.length
+ if(await validateStack(c,list,true)){
+   await fetchPools(list[2]);closeModal();render('pools');return
+ }
+ const contract=stages[index],to=index===3?list[0]:undefined
+ const data=index===3?call('PoolManager','setProtocolFeeController',[list[2]]):
+   call(contract,'constructor',index===0?[c.from]:index===2?list:[])
+ const summary=line('Operator',full(c.from))+list.map((a,i)=>line(stages[i],full(a))).join('')+
+ '<p class="note">Creates a separate exchange. The manager owner controls protocol fee collection. Each new pool has a 0.02% protocol fee. Save each address. Progress is stored in this browser.</p>'
+ const plan={title:(index===3?'Activate router':'Deploy '+contract),contract:index===3?null:contract,to,data,check:ctx=>validateStack(ctx,list),
+ done:async r=>{
+   if(index<3){
+     remember(operatorKey(c),JSON.stringify([...list,m.address(r.contractAddress)]))
+     return btn('setup','Review step '+(index+2)+' of 4','primary')
+   }
+   await fetchPools(list[2]);render('create')
+   return line('Verified router',full(list[2]))+btn('about','View deployment','primary')
+ }}
+ preview('V4 setup · '+(index+1)+' of 4',summary,{chainId:110110,from:c.from,to,data},
+ 'Operator deployment. V4 Core is under BUSL 1.1. Confirm your production rights and security review before deploying. This costs real MARS.',plan)
+}
+const limitsFor=(a,b,x,y)=>[{asset:a.a,max:x},{asset:b.a,max:y}].filter(l=>l.asset!==zero&&l.max>0n)
+const posKey=(a,from)=>'positions.'+a+'.'+from
+function ids(a,from){
+ try{return JSON.parse(recall(posKey(a,from))||'[]').filter(v=>Number.isSafeInteger(v)&&v>0)}catch{return []}
+}
+async function positionReceipt(r){
+ const a=r.to.toLowerCase(),from=r.from.toLowerCase()
+ const log=r.logs.find(l=>l.address.toLowerCase()===a&&l.topics.length===4&&m.padAddress(BigInt(l.topics[1]))===from)
+ ensure(log,'Could not find a position in this receipt.')
+ const id=Number(log.topics[2]),pos=Number(log.topics[3])
+ remember(posKey(a,from),JSON.stringify([pos,...ids(a,from)]))
+ await fetchPools(a)
+ selectedPool=publicPools.find(p=>p.id===id)
+ render(selectedPool?'details':'pools')
+ return line('Pool','#'+id)+line('Position','#'+pos)
+}
+function managePositions(){
+ const known=st.account?ids(router.a,st.account):[]
+ return '<section class="card stack"><div class="row"><h2>Liquidity positions</h2>'+btn('add','Add liquidity','sm')+'</div>'+
+ '<div class="grid">'+field('Position ID','positionId',known[0]||'','Enter position number','numeric')+btn('position','Check position')+'</div>'+
+ (known.length?'<div class="left">'+known.slice(0,8).map(i=>btn('position:'+i,'#'+i,'sm')).join('')+'</div>':'')+
+ '<p class="note">Enter a position ID to check ownership, collect fees or withdraw. Recent positions opened here are saved on this device.</p></section>'
+}
+async function ownerPosition(id){
+ const c=tx.context(),a=router.a
+ ensure(Number.isSafeInteger(id)&&id>0,'Enter a positive position ID.')
+ await api.router(a)
+ const [owner,pool,lo,hi,units]=decode(await api.query(a,call('MarsRouter','positions',[id])))
+ ensure(m.padAddress(owner)===c.from,'This wallet does not own that position.')
+ ensure(units>0n,'This position has already been withdrawn.')
+ return {id,a,owner:c.from,pool:Number(pool),lo:BigInt.asIntN(24,lo),hi:BigInt.asIntN(24,hi),units}
+}
+async function positionPanel(id){
+ const v=await ownerPosition(id)
+ show('Position #'+id,line('Pool','#'+v.pool)+line('Range',v.lo+' to '+v.hi)+line('Liquidity units',v.units)+
+ btn('collect:'+id,'Collect fees')+btn('remove:'+id,'Withdraw all liquidity','primary'))
+}
+async function exitPlan(id,collect){
+ const v=await ownerPosition(id),units=collect?0n:v.units,deadline=deadlineAt()
+ const [x,y]=decode(await api.read('eth_call',[{from:v.owner,to:v.a,data:call('MarsRouter','remove',[id,units])},'latest']))
+ const [a,b]=decode(await api.query(v.a,call('MarsRouter','pools',[v.pool])))
+ const tokens=await Promise.all([a,b].map(n=>n===0n?native:api.token(m.padAddress(n))))
+ ensure(x+y>0n,'No proceeds are available.')
+ const title=collect?'Collect fees':'Withdraw liquidity'
+ planReview({title,router:v.a,to:v.a,deadline,data:call('MarsRouter','removeUntil',[id,units,minimum(x),minimum(y),deadline]),done:async()=>{
+   await fetchPools(v.a);selectedPool=publicPools.find(p=>p.id===v.pool);render(selectedPool?'details':'pools')
+ }},line('Pool / position','#'+v.pool+' / #'+id)+line('Minimum received',exact(minimum(x),tokens[0]))+line('Minimum received',exact(minimum(y),tokens[1])),'Minimum proceeds include a 0.5% tolerance, rounded down in base units.')
+}
+function addPanel(){
+ const p=selectedPool
+ show('Add liquidity',line('Pool','#'+p.id+' · '+poolLabel(p))+field('Maximum '+asset(p.a),'inputA')+field('Maximum '+asset(p.b),'inputB')+
+ '<div class="grid">'+field('Lower tick','loTick','-887220')+field('Upper tick','hiTick','887220')+'</div><p class="note">Use multiples of 60. The default range spans every usable tick.</p>'+btn('addReview','Review deposit','primary'))
+}
+async function addReview(){
+ const c=tx.context(),p=selectedPool,a=router.a,deadline=deadlineAt()
+ const x=decimal($('inputA').value||'0',p.a.d),y=decimal($('inputB').value||'0',p.b.d)
+ const lo=Number($('loTick').value),hi=Number($('hiTick').value)
+ ensure(lo<hi&&lo>=-887220&&hi<=887220&&lo%60===0&&hi%60===0,'Use ordered ticks within ±887220 in multiples of 60.')
+ const [price]=decode(await api.query(a,call('MarsRouter','state',[p.id])))
+ const q=m.position(p.a,p.b,null,null,null,x,y,{p:price,lo,hi})
+ await tx.validate(c)
+ const limits=limitsFor(p.a,p.b,x,y),amount=p.a.a===zero?x:0n
+ const data=call('MarsRouter','addUntil',[p.id,lo,hi,x,y,minimum(q.liquidity),deadline])
+ planReview({title:'Add liquidity',to:a,router:a,data,limits,amount,deadline,done:positionReceipt},
+ line('Pool','#'+p.id+' · '+poolLabel(p))+line('Ticks',lo+' to '+hi)+line('Expected',exact(q.paid0,p.a))+line('Expected',exact(q.paid1,p.b))+line('Minimum units',minimum(q.liquidity)),'The liquidity minimum allows 0.5% movement within your asset limits.')
 }
 async function review(){
  const q=amounts(),[a,b]=pair
@@ -299,51 +494,123 @@ async function review(){
  }
  preview('Pool review','<div class="row"><h2>'+asset(a)+' / '+asset(b)+'</h2>'+tag(pct(fee))+'</div>'+line('Starting price',esc(values.price)+' '+asset(b))+
  line('Tick range',q.lo+' to '+q.hi)+line('Deposit '+asset(a),fmt(q.used[0],a))+line('Deposit '+asset(b),fmt(q.used[1],b))+line('Minimum liquidity',q.liquidity)+line('Call expires',new Date(deadline*1000).toLocaleTimeString()),
- plan,(router?'Unsigned contract data for review.':'A verified router is required to publish this pool.')+' No approvals, signatures or deposits have occurred.')
+ plan,router?'Approve token limits first. Pool creation and the initial deposit settle together. Unused native MARS is returned.':'Verify a router before creating this pool.',
+ router?{title:'Create pool and deposit',to:router.a,router:router.a,data:init,limits:required,amount:plan.nativeMaximumWei,deadline,done:positionReceipt}:null)
 }
 function launchView(){
  return hero('Launch a token','ERC-20')+'<div class="split"><div class="card stack"><h2>Token details</h2>'+
  field('Token name','name','','Token name','text')+'<div class="grid">'+field('Symbol','symbol','','Ticker','text')+field('Fixed supply','supply','','Total tokens')+'</div><p id="error" class="note warn" hidden></p>'+
  btn('prepareToken','Review token contract '+icon('arrow'),'primary')+'</div><div class="card stack"><h2>Allocation</h2>'+line('Decimals','18')+line('Initial supply','100% to deployer')+line('Additional minting','Disabled')+
- '<p class="note">Review the compiled ERC-20 deployment data. This version does not broadcast a deployment. After deployment, import its address in Pools.</p>'+btn('create','Open pool editor')+'</div></div>'
+ '<p class="note">Deploy a fixed-supply token to your connected address. After confirmation, open the pool editor with this token selected.</p>'+btn('create','Open pool editor')+'</div></div>'
 }
 function tokenPlan(){
  const name=$('name').value.trim(),symbol=$('symbol').value.trim().toUpperCase(),supply=decimal($('supply').value)
  ensure(name&&new TextEncoder().encode(name).length<=64&&!/[\p{C}]/u.test(name),'Use a readable name of at most 64 bytes.')
  ensure(/^[A-Z][A-Z0-9]{0,9}$/.test(symbol)&&symbol!=='MARS'&&supply>0n,'Choose a unique ticker and positive supply.')
- preview('Token contract',line('Name',esc(name))+line('Symbol',symbol)+line('Supply',fmt(supply,native)),{chainId:110110,contract:'FixedSupplyToken',data:call('FixedSupplyToken','constructor',[{text:name},{text:symbol},supply]),value:'0x0'},'Unsigned creation data. No tokens have been minted.')
+ const data=call('FixedSupplyToken','constructor',[{text:name},{text:symbol},supply])
+ preview('Token contract',line('Name',esc(name))+line('Symbol',symbol)+line('Supply',fmt(supply,native)),{chainId:110110,contract:'FixedSupplyToken',data,value:'0x0'},'The entire supply goes to your wallet. Deployment is permanent.',{
+ title:'Launch '+symbol,contract:'FixedSupplyToken',data,done:async r=>{
+   const t=await api.token(r.contractAddress)
+   ensure(t.s===symbol&&t.supply===supply,'Token metadata mismatch.')
+   if(!tokens.some(v=>v.a===t.a))tokens.push(t)
+   remember('token.'+st.account,t.a)
+   return btn('launched:'+tokens.findIndex(v=>v.a===t.a),'Create a '+symbol+' pool','primary')
+ }})
 }
 function stakeView(){
  return hero('Staking vault','ERC-4626')+'<div class="split"><div class="card stack"><h2>Reward program</h2>'+
  field('Staking and reward token','stakingAsset',pair[1]?.a||'','Mars ERC-20 address','text')+field('Total reward budget','budget')+
  '<div class="grid">'+field('Lock in days','lock','7')+field('Rewards period in days','period','30')+'</div><p class="note warn" id="error" hidden></p>'+btn('vault','Review vault contract','primary')+'</div>'+
  '<div class="card stack"><h2>Vault terms</h2>'+line('Share transfers','Disabled')+line('Reward schedule','Linear')+line('Funding','Upfront')+
- '<p class="note">The sponsor funds the stream with the staking token. Rewards pause when no shares are outstanding. A new deposit restarts that wallet’s lock.</p><p class="note">Deployment and funding require separate transactions. No vault or APY is advertised here.</p></div></div>'
+ '<p class="note">The sponsor funds the stream with the staking token. Rewards pause when no shares are outstanding. A new deposit restarts that wallet’s lock.</p><p class="note">Deployment and funding require separate transactions. </p><hr><h2>Manage a vault</h2>'+field('Vault address','vaultAddress',recall('vault.'+st.account),'0x…','text')+btn('manageVault','Open vault')+'</div></div>'
 }
 async function vaultPlan(){
  const a=$('stakingAsset').value.trim(),days=+$('lock').value,period=+$('period').value,n=$('budget').value
  ensure(Number.isInteger(days)&&days>=0&&days<=365&&Number.isInteger(period)&&period>0&&period<=365,'Enter whole days up to 365.')
  const t=await api.token(a),budget=decimal(n,t.d)
  ensure(budget>0n,'Use a positive budget.')
+ const data=call('RewardVault','constructor',[t.a,days,period])
  preview('Vault contract',line('Underlying',asset(t)+' '+link(t.a))+line('Budget',fmt(budget,t))+line('Lock',days+' days')+line('Emission period',period+' days'),
- {chainId:110110,contract:'RewardVault',data:call('RewardVault','constructor',[t.a,days,period]),value:'0x0',postDeploymentFunding:budget,asset:t.a},
- 'Unsigned vault creation data. No funds have moved.')
+ {chainId:110110,contract:'RewardVault',data,value:'0x0',postDeploymentFunding:budget,asset:t.a},
+ 'This deploys an empty vault. Review and fund the rewards separately.',{
+ title:'Deploy staking vault',contract:'RewardVault',data,done:async r=>{
+   const a=m.address(r.contractAddress)
+   remember('vault.'+st.account,a);remember('budget.'+a,display(budget,t.d,t.d))
+   render('stake');$('vaultAddress').value=a
+   return btn('manageVault','Manage and fund vault','primary')
+ }})
 }
+let activeVault=null
+async function vaultAccount(address){
+ const c=tx.context(),a=await addressCheck('RewardVault',address)
+ const read=async(k,args=[])=>BigInt(await api.query(a,call('RewardVault',k,args)))
+ const [underlying,sponsor,budget,reserve,shares,ready,unlock,lock,duration]=await Promise.all([
+  read('asset'),read('sponsor'),read('budget'),read('unvested'),read('balanceOf',[c.from]),read('maxRedeem',[c.from]),read('unlockAt',[c.from]),read('lockTime'),read('duration')])
+ const t=await api.token(m.padAddress(underlying))
+ await tx.validate(c)
+ return {a,t,read,c,budget,reserve,shares,ready,unlock,lock,duration,sponsor:m.padAddress(sponsor)}
+}
+async function vaultPanel(){
+ const v=await vaultAccount($('vaultAddress').value.trim())
+ const {a,t,c,budget,reserve,shares,ready,unlock,sponsor,lock,duration}=v
+ const proceeds=await v.read('previewRedeem',[shares])
+ activeVault=a;remember('vault.'+c.from,a)
+ show('Manage stake',line('Vault',full(a))+line(asset(t),full(t.a))+line('Lock',lock/86400n+' days')+line('Reward period',duration/86400n+' days')+
+ line('Unvested rewards',exact(reserve,t))+line('Your stake value',exact(proceeds,t))+
+ (shares?line('Unlock',new Date(Number(unlock)*1000).toLocaleString()):'')+
+ (budget?field('Stake '+asset(t),'stakeAmount')+btn('depositVault','Review stake','primary')+
+ (ready?btn('redeemVault','Withdraw all'):'')+'<p class="note">Depositing resets the lock on your entire position.</p>':
+ sponsor===c.from?field('Fund once in '+asset(t),'stakeAmount',recall('budget.'+a))+btn('fundVault','Review funding','primary'):'<p>Awaiting sponsor funding.</p>'))
+}
+async function stakeAction(k){
+ const a=activeVault,raw=$('stakeAmount')?.value
+ const {c,t,read,ready,lock}=await vaultAccount(a)
+ const redeem=k==='redeemVault',fund=k==='fundVault',n=redeem?ready:decimal(raw,t.d)
+ ensure(n>0n,'Use a positive amount or wait for the lock to expire.')
+ const deadline=deadlineAt()
+ const value=fund?0n:await read(redeem?'previewRedeem':'previewDeposit',[n])
+ ensure(fund||value>0n,'The vault cannot return a positive amount.')
+ const data=call('RewardVault',fund?'fund':redeem?'redeemUntil':'depositUntil',fund?[n]:[n,minimum(value),deadline])
+ await tx.validate(c)
+ const limits=redeem?[]:[{asset:t.a,max:n}]
+ planReview({to:a,vault:a,title:fund?'Fund rewards':redeem?'Withdraw stake':'Stake tokens',limits,data,deadline,done:async()=>{
+   render('stake');return btn('manageVault','View vault','primary')
+ }},line('Vault',full(a))+line(redeem?'Minimum received':'Amount',exact(redeem?minimum(value):n,t))+
+ (fund||redeem?'':line('Minimum share units',minimum(value))),
+ fund?'Rewards are committed to the vault. Funding is irreversible.':redeem?'All unlocked shares will be redeemed.':'This restarts a '+lock/86400n+' day lock on your entire position.')
+}
+let reversed=false
 function swapView(){
- return hero('Swap','V4')+'<div class="split"><div class="card stack"><h2>Get a quote</h2>'+
- (!selectedPool?'<div class="banner">No verified pool is selected. Load an on-chain pool to quote the trade.</div>'+btn('about','Check deployed router')+btn('create','Create pool','primary'):
- '<div class="row">'+unit(selectedPool.a)+icon('swap')+unit(selectedPool.b)+'</div>'+field('Sell '+asset(selectedPool.a),'sell')+btn('quote','Read on-chain quote','primary')+'<output id="output"></output><p class="note warn" id="error" hidden></p>')+
- '</div><div class="card stack"><h2>Order details</h2>'+line('Connected address',st.account?link(st.account):'—')+line('Available MARS',amount(native))+line('Execution','Read-only quote')+btn('pools','Select pool')+'</div></div>'
+ const p=selectedPool,sell=reversed?p?.b:p?.a,buy=reversed?p?.a:p?.b
+ return hero('Swap','V4')+'<div class="split"><div class="card stack"><h2>Trade tokens</h2>'+
+ (!p?'<div class="banner">Select an on-chain pool to trade.</div>'+btn('about','Connect V4 router')+btn('create','Create pool','primary'):
+ '<div class="row">'+unit(sell)+btn('reverse',icon('swap'),'sm','aria-label="Reverse pair"')+unit(buy)+'</div>'+field('Sell '+asset(sell),'sell')+btn('quote','Get swap quote','primary')+'<p class="note warn" id="error" hidden></p>')+
+ '</div><div class="card stack"><h2>Order details</h2>'+line('Account',st.account?link(st.account):btn('wallet','Connect wallet','sm'))+
+ (p?line('Available '+asset(sell),amount(sell))+line('Pool','#'+p.id)+line('LP fee',p.fee===8388608?'Dynamic':pct(p.fee)):'')+
+ line('Slippage limit','0.5%')+line('Quote validity','20 minutes')+btn('pools','Select pool')+'</div></div>'
 }
 async function quote(){
- const p=selectedPool
- ensure(st.account,'Connect a wallet or watch a public address.')
- const input=decimal($('sell').value,p.a.d)
+ const p=selectedPool,c=tx.context(),a=router.a,dir=!reversed
+ const sell=dir?p.a:p.b,buy=dir?p.b:p.a
+ const input=decimal($('sell').value,sell.d)
  ensure(input>0n&&input<(1n<<127n),'Amount is outside the supported range.')
- await api.checked()
- const req={from:st.account,to:router.a,value:'0x'+hex(p.a===native?input:0),data:call('MarsRouter','trade',[p.id,true,input,1])}
- try{const n=BigInt(await api.read('eth_call',[req,'latest']));$('output').textContent='Receive '+display(n,p.b.d)+' '+p.b.s}
- catch{throw Error('Quote unavailable. Check liquidity, balance and existing allowance. No approval has been requested.')}
+ await api.router(a)
+ const deadline=deadlineAt(),amount=sell.a===zero?input:0n,limits=sell.a===zero?[]:[{asset:sell.a,max:input}]
+ const plan={title:'Swap',to:a,router:a,amount,limits,deadline}
+ const summary=line('Pool','#'+p.id)+line('Sell',exact(input,sell))
+ if(limits.length&&(await tx.next(c,plan)).approval){
+   planReview({...plan,approveOnly:true},summary,'This router quotes by executing a read call. Approve only the input amount, then get a quote and review the swap separately.')
+   return
+ }
+ const req={from:c.from,to:a,value:'0x'+hex(amount),data:call('MarsRouter','tradeUntil',[p.id,dir,input,1,deadline])}
+ let n
+ try{n=BigInt(await api.read('eth_call',[req,'latest']))}catch{throw Error('Quote unavailable. Check liquidity, balance and allowance.')}
+ await tx.validate(c)
+ ensure(n>0n,'No output at this price.')
+ planReview({...plan,data:call('MarsRouter','tradeUntil',[p.id,dir,input,minimum(n),deadline]),done:async()=>{
+   await fetchPools(a);selectedPool=publicPools.find(v=>v.id===p.id);render('swap')
+ }},summary+line('Expected',exact(n,buy))+line('Minimum received',exact(minimum(n),buy))+line('Output asset',buy.a===zero?'Native MARS':full(buy.a)),
+ 'This order expires in 20 minutes. The minimum includes 0.5% slippage, rounded down in base units.')
 }
 function bridgeView(){
  return hero('Bridge','Cross-chain')+'<div class="card stack"><div class="row"><h2>Routes to Mars Credit</h2>'+tag('No verified routes',true)+'</div>'+
@@ -359,6 +626,18 @@ function render(to=route){
 }
 async function action(data){
  const [k,arg]=data.split(':'),i=+arg
+ if(k==='prepare')return prepare()
+ if(k==='send')return sendStep()
+ if(k==='setup')return setup()
+ if(k==='add')return addPanel()
+ if(k==='addReview')return addReview()
+ if(k==='position')return positionPanel(arg?i:Number($('positionId').value))
+ if(k==='collect'||k==='remove')return exitPlan(i,k==='collect')
+ if(k==='manageVault')return vaultPanel()
+ if(['depositVault','redeemVault','fundVault'].includes(k))return stakeAction(k)
+ if(k==='launched'){closeModal();newPool();pair[1]=tokens[i];return render()}
+ if(k==='reverse'){reversed=!reversed;return render()}
+ if(k==='resumeQuote'){closeModal();return quote()}
  if(k==='close')return closeModal()
  if(k==='wallet')return wallet()
  if(k==='network')return network()
@@ -425,6 +704,8 @@ document.addEventListener('input',e=>{
  updateQuote()
 })
 render()
-refresh()
+const initialRouter=new URLSearchParams(location.search).get('router')||recall('router')
+if(initialRouter)fetchPools(initialRouter).then(()=>{if(route==='create'||route==='pools')render()}).catch(e=>{notify(e.message);refresh()})
+else refresh()
 setInterval(()=>{if(!document.hidden)refresh()},30000)
 })()

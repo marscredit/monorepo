@@ -26,7 +26,7 @@ async function run(){
  env.request=async ({method,params=[]})=>method==='eth_requestAccounts'?[me]:rpc(method,...params)
  const events=[]
  const web=fs.readFileSync('dist/market.html','utf8')
- assert(!/BridgeModel|Ganache|eth_send|personal_sign|eth_sign|unsafe-eval/i.test(web))
+ assert(!/BridgeModel|Ganache|eth_sendRawTransaction|personal_sign|eth_sign|unsafe-eval/i.test(web))
  assert(web.includes('connect-src https://rpc.marscredit.xyz'))
  const vc=new VirtualConsole()
  const errors=[]
@@ -108,7 +108,88 @@ async function run(){
  await click('close');await click('stake');put('stakingAsset',created);put('budget','5')
  await click('vault');const vault=await send(JSON.parse($('plan').textContent).data,0n,me,null)
  assert.equal(BigInt(await rpc('eth_call',{to:vault,data:m.call('RewardVault','asset')},'latest')),BigInt(created))
- await click('close');await click('bridge');assert($('main').textContent.includes('No verified routes'))
+ await click('close')
+ const sends=[]
+ let decline=false,wrong=false,failEstimate=false
+ env.request=async ({method,params=[]})=>{
+  if(method==='eth_requestAccounts')return [me]
+  if(method==='eth_accounts'&&wrong)return [account]
+  if(method==='eth_estimateGas'&&failEstimate)throw Error('test estimate failure')
+  if(method==='eth_sendTransaction'){
+   assert.equal(params[0].chainId,'0x1ae1e')
+   assert.equal(params[0].from,me)
+   if(decline)throw Object.assign(Error('denied'),{code:4001})
+   sends.push(params[0])
+  }
+  return rpc(method,...params)
+ }
+ const title=()=>$('dialogTitle')?.textContent
+ const step=async (action='prepare',expected='Transaction confirmed')=>{
+   if(action)await click(action)
+   await until(()=>btn('send')||$('message')?.textContent)
+   assert(btn('send'),'No wallet step '+title()+' '+$('message')?.textContent)
+   const before=sends.length
+   await click('send')
+   await until(()=>title()===expected||$('message')?.textContent)
+   assert.equal(title(),expected,$('message')?.textContent||title())
+   assert.equal(sends.length,before+1)
+   assert(!$('modal').textContent.includes('Refresh failed'),$('modal').textContent)
+ }
+ const approved=async()=>{await step('prepare','Allowance confirmed');await step()}
+ await click('launch');put('name','Signing test');put('symbol','TXN');put('supply','10000')
+ await click('prepareToken')
+ await click('prepare')
+ assert.equal(sends.length,0)
+ wrong=true
+ await click('send');assert.match($('message').textContent,/Wallet changed/)
+ wrong=false;failEstimate=true
+ await click('send');assert.match($('message').textContent,/Preflight/)
+ failEstimate=false;decline=true
+ await click('send');assert.match($('message').textContent,/declined/)
+ assert.equal(sends.length,0);decline=false
+ await click('close');await click('prepareToken')
+ await step()
+ const newToken=$('modal').querySelector('.subrow .long').textContent
+ assert.equal(BigInt(await rpc('eth_call',{to:newToken,data:'0x18160ddd'},'latest')),10000n*eth)
+ await click($('modal').querySelector('[data-do^="launched:"]').dataset.do)
+ put('price','1');put('max0','2');put('max1','2')
+ await click('review')
+ await approved()
+ assert.equal(sends[1].data,'0x095ea7b3'+m.word(router)+m.word(2n*eth))
+ assert.equal((await test.read(router,'poolCount'))[0],3n)
+ await click('close')
+ assert($('main').textContent.includes('MARS / TXN'))
+ await click('swap');put('sell','0.05');await click('quote');await step()
+ await click('close');await click('reverse');put('sell','0.01');await click('quote')
+ if($('modal').textContent.includes('Approve only')){
+    await step('prepare','Allowance confirmed')
+    if(!btn('resumeQuote'))await step('prepare','Allowance confirmed')
+    await click('resumeQuote')
+ }
+ await step();await click('close')
+ await click('pools');await click('details:0')
+ await click('add');put('inputA','0.01');put('inputB','0.01');await click('addReview')
+ await step('prepare','Allowance confirmed')
+ if(sends.at(-1).data.endsWith(m.word(0)))await step('prepare','Allowance confirmed')
+ await step();await click('close')
+ await click('position:3');await click('collect:3');await step();await click('close')
+ await click('position:3');await click('remove:3');await step();await click('close')
+ assert.equal((await test.read(router,'positions',[3]))[4],0n)
+ console.log('PASS wallet sends, rejection, account drift, failed estimate, exact approvals, atomic pool, swaps, add, fees and exit')
+ await click('stake');put('stakingAsset',newToken);put('budget','20');put('lock','0')
+ await click('vault');await step()
+ await click('manageVault');await click('fundVault');await approved()
+ await click('manageVault');put('stakeAmount','10');await click('depositVault');await approved()
+ await click('manageVault');await click('redeemVault');await step();await click('close')
+ console.log('PASS wallet vault creation, sponsor approval and funding, staking, redemption')
+ await click('about')
+ for(let n=0;n<4;n++){await click('setup');await step()}
+ const installed=JSON.parse(w.localStorage.getItem('mars.110110.setup.'+me))
+ assert.equal(implAddress(await rpc('eth_call',{to:installed[0],data:m.call('PoolManager','protocolFeeController')},'latest')),installed[2])
+ function implAddress(value){return m.padAddress(BigInt(value))}
+ await click('close')
+ console.log('PASS owner deployment flow, manager, factory, router and fee controller registered on isolated EVM')
+ await click('bridge');assert($('main').textContent.includes('No verified routes'))
  env.emit('chainChanged','0x1')
  await until(()=>$('network').textContent.includes('switch'))
  env.emit('accountsChanged',[]);await until(()=>$('connect').textContent.includes('Connect wallet')&&$('chain').textContent.includes('Block'))

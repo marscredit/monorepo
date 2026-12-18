@@ -35,8 +35,11 @@ contract RewardVault is ERC4626 {
     }
     function fund(uint256 amount) external {
         require(msg.sender==sponsor && budget==0 && amount>0);
+        require(amount<=type(uint256).max/duration);
+        uint256 beforeBalance=IERC20(asset()).balanceOf(address(this));
         budget=amount;
         IERC20(asset()).safeTransferFrom(msg.sender,address(this),amount);
+        require(IERC20(asset()).balanceOf(address(this))==beforeBalance+amount,"unsupported asset");
     }
     function unvested() public view returns(uint256){
         uint256 elapsed=streamedTime+(start==0?0:block.timestamp-start);
@@ -50,7 +53,19 @@ contract RewardVault is ERC4626 {
         require(budget>0 && caller==receiver && shares!=0);
         if(start==0)start=block.timestamp;
         unlockAt[receiver]=block.timestamp+lockTime;
+        uint256 beforeBalance=IERC20(asset()).balanceOf(address(this));
         super._deposit(caller,receiver,assets,shares);
+        require(IERC20(asset()).balanceOf(address(this))==beforeBalance+assets,"unsupported asset");
+    }
+    function depositUntil(uint256 assets,uint256 minShares,uint256 deadline) external returns(uint256 shares){
+        require(block.timestamp<=deadline && minShares>0);
+        shares=deposit(assets,msg.sender);
+        require(shares>=minShares);
+    }
+    function redeemUntil(uint256 shares,uint256 minAssets,uint256 deadline) external returns(uint256 assets){
+        require(block.timestamp<=deadline && minAssets>0);
+        assets=redeem(shares,msg.sender,msg.sender);
+        require(assets>=minAssets);
     }
     function _withdraw(address caller,address receiver,address owner,uint256 assets,uint256 shares) internal override {
         super._withdraw(caller,receiver,owner,assets,shares);
